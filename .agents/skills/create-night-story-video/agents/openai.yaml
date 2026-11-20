@@ -1,0 +1,4 @@
+interface:
+  display_name: 'Dựng truyện ma đêm khuya'
+  short_description: 'Dựng theo mẫu Dư một đốt xương, ưu tiên component sẵn có'
+  default_prompt: 'Dùng $create-night-story-video để dựng một tập mới theo phong cách Dư một đốt xương. Rà soát component có sẵn trước; chỉ tạo phần còn thiếu và ghi lại cách tái sử dụng.'
