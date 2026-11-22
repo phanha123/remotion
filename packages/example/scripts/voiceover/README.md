@@ -47,10 +47,8 @@ current allowance and configure spending limits there where available.
 
 `--sample` is an explicit **paid** request if not cached. It creates one short
 sample (roughly 10–20 seconds, depending on delivery), not a complete movie.
-For **Tay Son**, use `--project tay-son --dry-run` with `elevenlabs.ts` first.
-Its chapter-specific sample requires `--project tay-son --sample --confirm-spend`
-when not cached. Use the same project flag for `--approve-voice`; approval
-of another film's sample does not approve this one.
+The legacy **Tay Son** commands are not runnable (see below). Approval of
+another film's sample does not approve a new film.
 Listen to the MP3 path it prints. Check Northern pronunciation, warmth, clarity
 and pacing. Only **after the user approves what they hear**, run:
 
@@ -81,12 +79,10 @@ truncated or excessively sped up. Their raw audio remains cached; shorten the
 specific narration or deliberately revise scene/action timing before retrying.
 Alex's animated sequences now read `timeline.json`, matching the illustrated
 version. No regeneration rewrites its timeline behind your back.
-Tay Son reads `TaySon/story.ts` and keeps the 24 fps performance at its recorded
-speed. Generation requests audio and timing together; the prepared manifest
-contains adjusted scene slots, `fromFrame` and caption timings. Title cards stay
-unnarrated. After generating, run `publish-tay-son.ts` with the exact manifest
-path to load the narration in its Studio composition. This local step does not
-call the API. See the [chapter README](../../src/TaySon/README.md).
+The legacy Tay Son workflow expected `TaySon/story.ts` and `TaySon/narration.ts`.
+Those files are absent, so do not run the old workflow or `publish-tay-son.ts`.
+See the [night-story skill](../../../../.agents/skills/create-night-story-video/SKILL.md#7-âm-thanh-và-lời-kể)
+for the current offline narration workflow.
 
 Raw cache is shared under `out/voiceover/elevenlabs/`. Fingerprints include text,
 voice, model, language, settings, format, previous/next text and revision. Checksums

@@ -1,8 +1,7 @@
 # Hồ sơ phong cách: Tây Sơn (lịch sử giả tưởng)
 
-Hồ sơ hình ảnh cho lịch sử giả tưởng về Tây Sơn. Tập đang có:
-`ChetOTuongLai` trong `packages/example/src/TaySon/` (41 cảnh, 11:13, có bản
-thu). Dùng để học khung tập; xem các lỗi đã ghi ở §11 trước khi dựng tập mới.
+Hồ sơ hình ảnh cho lịch sử giả tưởng về Tây Sơn. Bản dựng `ChetOTuongLai`
+đã được gỡ để làm lại. Xem các bài học ở §11 trước khi dựng bản mới.
 
 ## 1. Tham chiếu và phạm vi
 

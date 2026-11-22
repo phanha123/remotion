@@ -18,14 +18,12 @@ Các trường của một mục:
 
 | Phim                       | Entry                                                                                 | Composition     | Khung          | Public dir                    | Vai trò                                                        |
 | -------------------------- | ------------------------------------------------------------------------------------- | --------------- | -------------- | ----------------------------- | -------------------------------------------------------------- |
-| Chết Ở Tương Lai           | [`TaySon/entry.tsx`](../../../../packages/example/src/TaySon/entry.tsx)               | `ChetOTuongLai` | 1024×576 @ 24  | `out/chet-o-tuong-lai/public` | Lịch sử giả tưởng Tây Sơn; bản dựng cục bộ, không gọi TTS.     |
 | Dư một đốt xương           | [`DuMotDotXuong/entry.tsx`](../../../../packages/example/src/DuMotDotXuong/entry.tsx) | `DuMotDotXuong` | 1024×576 @ 24  | `out/du-mot-dot-xuong/assets` | Bản học phong cách dựng từ MP4 của người khác. **Không đăng.** |
 | Nhân quả, Alex (đời trước) | `NhanQua/entry.tsx`, `Alex/motion-entry.tsx`                                          | nhiều           | 1920×1080 @ 30 | theo bản phát hành voiceover  | Nguồn của `Limb`, `Sky`, `Tree`. Không làm khuôn cho tập mới.  |
 
-`TayKhongGietHo` và `TayKhongVoDa` đã bị người dùng xóa ngày 22/11/2026. Các
-primitive từng dùng ở đó vẫn nằm trong `lib/`. Xem thêm bảng tái dùng và các
-component cục bộ (không phải primitive chung) của
-[`ChetOTuongLai`](../../../../packages/example/src/TaySon/README.md).
+Các bản dựng `TayKhongGietHo`, `TayKhongVoDa` và `ChetOTuongLai` đã được gỡ.
+Các primitive dùng chung vẫn nằm trong `lib/`; xem bài học còn áp dụng trong
+[hồ sơ Tây Sơn](styles/tay-son.md).
 
 ## Khung và nền
 
@@ -36,7 +34,7 @@ component cục bộ (không phải primitive chung) của
 - **Khung · thời gian:** viewBox 1024×576, phủ 100% cha · không phụ thuộc frame
 - **Props:** `children` (lớp SVG), `ink` (màu mép), `vignette` 0–1
 - **Asset:** không. Vân `feTurbulence` seed cố định, ID theo `useId()`.
-- **Dùng ở:** `TaySon/Forest.tsx`, `TaySon/Laboratory.tsx`, `TaySon/ChapterCard.tsx` và các bối cảnh Tây Sơn · 1 phim.
+- **Dùng ở:** chưa có call site trong các tập còn lại.
 - **Lưu ý:** chỉ nhận SVG; lớp HTML đặt cạnh, không đặt bên trong. Mỗi cảnh một
   `InkStage` vì filter tính lại mỗi khung.
 
@@ -46,7 +44,7 @@ component cục bộ (không phải primitive chung) của
 - **Từ khóa:** bầu trời, bầu trời đêm, trời đêm, trăng, sao, mây, hoàng hôn, sky, moon, night, cây, tree
 - **Khung · thời gian:** `Sky` vẽ hệ 1920×1080; `Tree` gốc ở chân · cả hai dùng `useCurrentFrame()` chỉnh cho 30 fps
 - **Props:** `Sky`: `night`, `sunset`. `Tree`: `x`, `y`, `scale`, `phase`.
-- **Dùng ở:** `NhanQua/Film.tsx`, `Alex/motion-entry.tsx`, `TaySon/KienMy.tsx` (`Sky`) · 3 phim
+- **Dùng ở:** `NhanQua/Film.tsx`, `Alex/motion-entry.tsx` · 2 phim
 - **Lưu ý:** trong khung 1024×576 bọc `Sky` bằng `<g transform="scale(0.5333)">`.
   `Sky` luôn vẽ vài cánh chim bay, kể cả `night`: không hợp cảnh nửa đêm tĩnh
   lặng. Ở 24 fps chuyển động chậm hơn khoảng 20%, không theo đồng hồ lời kể.
@@ -59,7 +57,7 @@ component cục bộ (không phải primitive chung) của
 - **Từ khóa:** nhân vật, người, dáng, tư thế, đi bộ, chạy, ngồi xổm, gõ phím, biểu cảm, vỗ vai, character, figure, pose, walk, stride
 - **Khung · thời gian:** neo ở chân (`x`, `y`), cao khoảng 300 đơn vị trước `scale` · `seconds`
 - **Props:** `x`, `y`, `scale`, `facing` 1 | −1, `seconds`, `look: FigureLook`, `pose` (`'stand' | 'crouch' | 'walk' | 'open' | 'typing' | {kind: 'crouch', depth} | {kind: 'stride', distance, step, grade, run}`), `mood` (`calm | alarm | grin | strained`), `hands` (hai điểm cục bộ hoặc `null`), `silhouette` (màu hoặc `null`)
-- **Dùng ở:** `TaySon/Forest.tsx`, `TaySon/Heritage.tsx`, `TaySon/KienMy.tsx`, `TaySon/Laboratory.tsx` · 1 phim.
+- **Dùng ở:** chưa có call site trong các tập còn lại.
 - **Lưu ý:** tay dùng rig `Limb`. `FigureLook` là bộ nhận diện: giữ một bộ cho
   mỗi nhân vật trong `art.tsx`. Đặt tay chạm người/vật bằng `hands`, tính điểm
   chạm trong hệ cục bộ; hai nhân vật đứng sát phải dừng cách nhau, không cho
@@ -70,7 +68,7 @@ component cục bộ (không phải primitive chung) của
 - **File:** [`lib/illustrated-story/CastMotion.ts`](../../../../packages/example/src/lib/illustrated-story/CastMotion.ts) · `CastMotion`
 - **Từ khóa:** kiểu dáng, trọng tâm, grounded, classic, dàn nhân vật, cast motion
 - **Khung · thời gian:** React context `'classic' | 'grounded'`, mặc định `classic`
-- **Dùng ở:** `InkFigure` và `TigerIllustration`; `TaySon/Film.tsx` bọc dàn diễn viên ở `grounded` · 1 phim.
+- **Dùng ở:** `InkFigure` và `TigerIllustration`.
 - **Lưu ý:** ở `classic` cả hai tay vẽ sau áo, nên tay đưa ra trước ngực bị
   áo che; `grounded` vẽ tay gần trước áo. Thêm biến thể mới: thêm giá trị
   context, giữ mặc định.
@@ -90,7 +88,7 @@ component cục bộ (không phải primitive chung) của
 - **Từ khóa:** con hổ, hổ, thú dữ, mắt thú, vồ, rình, tiger, animal, predator
 - **Khung · thời gian:** `portrait`: `x`, `y` là tâm mặt; pose ngang: điểm đất dưới thân · `seconds`
 - **Props:** `x`, `y`, `scale`, `facing` (`'left' | 'right'`), `seconds`, `pose` (`portrait | crouch | spring | still`), `light` 0–1, `iris` (màu hoặc `null`), `silhouette` (màu hoặc `null`)
-- **Dùng ở:** `TaySon/Forest.tsx` · 1 phim.
+- **Dùng ở:** chưa có call site trong các tập còn lại.
 - **Lưu ý:** cảnh thú bị thương hoặc bị giết: cắt trước khoảnh khắc, dùng
   `silhouette` hoặc tiền cảnh che; không vẽ máu hay lột da
   ([chính sách](youtube-policy.md#24-động-vật)).
@@ -109,7 +107,7 @@ component cục bộ (không phải primitive chung) của
 - **Khung · thời gian:** SVG cha; neo `x`, `y` ở bấc, `scale` theo hệ cha · `seconds` tính từ cảnh.
 - **Props:** `x`, `y`, `scale`, `seconds`, `intensity` (0–1), `seed`, `variant` (`'torch' | 'oil'`).
 - **Asset:** không; `useId()` cho gradient, `noise2D` có seed cho ngọn lửa.
-- **Dùng ở:** `TaySon/KienMy.tsx` (đĩa dầu trên bậu cửa) · 1 phim.
+- **Dùng ở:** chưa có call site trong các tập còn lại.
 - **Lưu ý:** `intensity=0` chỉ tắt lửa, giữ đạo cụ. Component vẽ đuốc hoặc đĩa
   dầu, không vẽ tay cầm/giá đỡ hoặc vỏ đèn lồng. Phối vật đỡ trong cảnh, kiểm
   điểm tựa và lớp che; không phủ màu toàn khung để giả nguồn sáng.
@@ -120,7 +118,7 @@ component cục bộ (không phải primitive chung) của
 - **Từ khóa:** quầng sáng, quả cầu, lõi năng lượng, vòng quỹ đạo, phát sáng, glow, halo, orb, core
 - **Khung · thời gian:** tâm `x`, `y`, bán kính `radius` trong SVG cha · `seconds`
 - **Props:** `x`, `y`, `radius`, `seconds`, `energy` 0–1, `palette` [quầng, thân, viền]
-- **Dùng ở:** `TaySon/Laboratory.tsx`, `TaySon/TimeCrossing.tsx` · 1 phim.
+- **Dùng ở:** chưa có call site trong các tập còn lại.
 - **Lưu ý:** khoa học viễn tưởng. Lửa đuốc và đĩa dầu dùng `LanternGlow`; đừng ép quả cầu làm nguồn sáng ấm.
 
 ### RolledBundle — bó cuộn, tấm da, gói vật liệu
@@ -129,7 +127,7 @@ component cục bộ (không phải primitive chung) của
 - **Từ khóa:** đạo cụ cuộn, bó cuộn, cuộn da, gói hàng, đòn gánh, bundle, roll, prop
 - **Khung · thời gian:** `x`, `y` là tâm; rộng khoảng 160 đơn vị trước `scale` · không phụ thuộc frame
 - **Props:** `x`, `y`, `scale`, `angle` (độ), `material`, `wrap`, `pattern` (màu hoặc `null`)
-- **Dùng ở:** `TaySon/KienMy.tsx` · 1 phim.
+- **Dùng ở:** chưa có call site trong các tập còn lại.
 - **Lưu ý:** khi treo dưới đòn gánh, vẽ dây nối bó với đòn và giữ các điểm nắm
   theo cùng chuyển động.
 
@@ -141,7 +139,7 @@ component cục bộ (không phải primitive chung) của
 - **Từ khóa:** phụ đề, chữ dưới màn hình, subtitle, caption, lời thoại
 - **Khung · thời gian:** HTML, đáy cách 22 px, rộng tối đa 900 px, chữ 600 24/33 px · không phụ thuộc frame
 - **Props:** `text` (dùng `\n` để ngắt; rỗng thì không vẽ), `align` (`'center'` hoặc `null`)
-- **Dùng ở:** `StoryCaptionTrack`, nhánh chữ của `DuMotDotXuong/Film.tsx` · 2 phim
+- **Dùng ở:** `StoryCaptionTrack`, nhánh chữ của `DuMotDotXuong/Film.tsx` · 1 phim
 - **Lưu ý:** mục tiêu ≤ 55 ký tự/dòng, xem ảnh thật để phát hiện tự xuống
   dòng. Font hệ thống "Segoe UI" (nợ kỹ thuật).
 
@@ -151,7 +149,7 @@ component cục bộ (không phải primitive chung) của
 - **Từ khóa:** phụ đề, track phụ đề, caption track, subtitle track, chỉnh phụ đề trong Studio
 - **Khung · thời gian:** `useCurrentFrame()` của Sequence cảnh; `startMs`/`endMs` tính theo cảnh, không theo toàn phim
 - **Props:** `name`, `captions: Caption[]` (từ `@remotion/captions`)
-- **Dùng ở:** `TaySon/Film.tsx` · 1 phim.
+- **Dùng ở:** chưa có call site trong các tập còn lại.
 - **Lưu ý:** `Interactive.create` với `Interactive.captionsSchema`, nên sửa được trong Studio.
 
 ### InstrumentReadout — màn hình thiết bị trong cảnh
@@ -160,7 +158,7 @@ component cục bộ (không phải primitive chung) của
 - **Từ khóa:** bảng thông số, màn hình, đồng hồ đo, hologram, readout, screen, hud, instrument, thẻ thông tin, cảnh báo
 - **Khung · thời gian:** HTML rộng theo cha; cao 148 px (`full`) hoặc 86–103 px (`compact`) · không phụ thuộc frame
 - **Props:** `label`, `status`, `level` (`normal | warning | critical`), `value`, `numeric`, `detail` (hoặc `null`), `density`, `footer` (`{kind: 'action', text}` · `{kind: 'progress', amount}` · `null`), `visibility` 0–1
-- **Dùng ở:** `TaySon/Laboratory.tsx` · 1 phim.
+- **Dùng ở:** chưa có call site trong các tập còn lại.
 - **Lưu ý:** chỉ hiện chi tiết người xem cần đọc nhanh; câu thoại để ở phụ đề.
 
 ## Riêng phim mẫu (đọc để học, không import, không đăng)
