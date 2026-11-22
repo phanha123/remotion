@@ -17,6 +17,8 @@ và ghi rõ chưa kiểm, thay vì chạy đủ quy trình dựng phim.
 | G6   | Phát trong Studio     | Mở entry theo [bản thiết kế](episode-blueprint.md#tài-nguyên-và-studio), phát và tua quanh các lần cắt, xem hết bản sắp giao                                                                                           | Không lỗi ngoài dự kiến; nghe rõ lời, tiếng và phụ đề đúng chỗ |
 | G7   | Skill và danh mục     | `node .agents/skills/create-night-story-video/scripts/audit-skill.mjs --no-bench`                                                                                                                                      | 0 liên kết hỏng, 0 symbol mất; component mới đã có mục         |
 | G8   | Phát hành YouTube     | `bun .agents/skills/create-night-story-video/scripts/check-release.mjs packages/example/src/<Series>/README.md --story <story.ts hoặc narration.json>`                                                                 | Hồ sơ đủ, 0 lỗi; đã xem trong phim mọi mốc công cụ nêu         |
+| G9   | Đa dạng góc máy       | G3 với `--auto <thời lượng giây / 5> --scale 1 --out <dir mới>`, rồi `python -X utf8 .agents/skills/create-night-story-video/scripts/shot-variety.py <dir>`                                                            | Không bố cục nào giữ > 20 s hoặc chiếm > 12% thời lượng mà không có lý do ghi trong README; đã xem `variety.jpg` |
+| G10  | Khớp lời–hình         | `bun .agents/skills/create-night-story-video/scripts/cue-frames.mjs <story.ts hoặc narration.json> --list [--scene id,…]` → đưa vào `render-keyframes --frames`                                                       | Mọi câu có hành động thấy được: khung giữa câu cho thấy đúng hành động/hậu quả và đúng chủ ngữ |
 
 - Lệnh G3 mẫu dành cho bản 1080p từ composition 1024×576; chọn `--scale 1` nếu
   đang kiểm composition 1920×1080. `--auto 12` chỉ dùng khảo sát, không thay
@@ -31,6 +33,13 @@ và ghi rõ chưa kiểm, thay vì chạy đủ quy trình dựng phim.
 - `check-captions` phát hiện cue sai thời gian, chồng lấn hoặc không chiếm frame
   nào. Số ký tự là ngưỡng biên tập, không thay phép đo độ rộng hoặc đối chiếu
   với bản thu. Chỉ import module `story.ts` tin cậy; bản JSON chỉ được đọc.
+- `shot-variety.py` cần Pillow; nó so ảnh đã làm mờ của vùng trên phụ đề nên
+  chớp mắt hay đuôi hổ lay không tính là góc mới, còn zoom nhẹ đôi khi có tính.
+  Con số là tín hiệu để xem `variety.jpg`, không thay mắt người. Ngưỡng
+  `--same 12` được hiệu chỉnh trên `ChetOTuongLai` (135 mẫu): bắt đúng các
+  đoạn giữ khung hai anh em 40 s, đường về 35 s, thẻ số 25 s.
+- G10: chạy cho mọi cảnh có hành động hoặc va chạm, và cho mọi câu đổi chủ ngữ
+  sang người/nơi khác. Ghi **cảnh#câu · thấy gì · đạt / cần sửa**.
 - Lỗi có sẵn trong baseline: `NhanQua/entry.tsx` TS6133 (`React` không dùng).
   Log 404 `narration.json` chấp nhận được **chỉ với animatic chưa có bản thu**.
 
@@ -67,6 +76,9 @@ có giá đỡ và gậy có tay nắm; các lỗi này vẫn có thể lặp đ
 | Tiêu chí          | 5 điểm khi                                                                      |
 | ----------------- | ------------------------------------------------------------------------------- |
 | Kể bằng hình      | Manh mối thấy được trước lời giải thích; mỗi khung một ý                        |
+| Khớp lời–hình     | Mỗi câu hành động có thay đổi hình tương ứng; câu về đối tượng khác có hình riêng |
+| Đa dạng góc máy   | Góc mới mỗi 8–15 s; không bố cục nào giữ > 20 s không chủ ý (G9)                |
+| Cắt khung         | Không cụt đầu, không nửa chủ thể ở góc, không khung trống dưới câu có nội dung  |
 | Nhịp              | Cắt theo mốc lời kể; giữ khung đủ lâu để đọc; khoảng lặng có chủ ý              |
 | Liên tục          | Hướng nhìn, 180°, nhận diện nhân vật, trạng thái đạo cụ không lệch              |
 | Tiếp xúc          | Tay/chân và đạo cụ có điểm tựa, bóng và lớp che hợp lý qua chuyển động          |
@@ -87,6 +99,7 @@ tiếng thì ghi âm thanh là chưa kiểm, không báo bản giao đã đạt.
 - [ ] G6: đã phát toàn phim trong Studio; gửi người dùng đúng URL CLI in ra.
 - [ ] G7 đạt; danh mục có mục cho mọi component mới.
 - [ ] G8 đạt nếu tập sẽ đăng YouTube: hồ sơ phát hành đủ, mọi mốc rủi ro đã xem.
+- [ ] G9 và G10 đạt, hoặc mọi ngoại lệ có lý do trong README.
 - [ ] Không gọi API tính phí khi chưa được cho phép; không có khóa trong bundle hay public dir.
 - [ ] Bản tóm tắt bàn giao: dùng lại / mở rộng / tạo mới, kết quả các cổng,
       mốc chính sách cần người xem lại, giới hạn còn lại.

@@ -42,6 +42,13 @@ lượt xem nhất, video mới nhất, tiêu đề, thumbnail, mô tả và m�
   cách là điểm xuất phát, không phải công thức bắt buộc.
 - Có chuyển động kể chuyện thật: nhân vật hành động, manh mối đổi trạng thái,
   máy quay đổi cỡ cảnh. Một chuỗi ảnh tĩnh kèm lời đọc dễ bị coi là slideshow.
+  Đây là điểm yếu dễ gặp nhất của phim kể chuyện bằng code: lời kể dài, hình
+  ít đổi. Đo bằng G9 (`shot-variety.py`) và G10 (khớp lời–hình); ghi kết quả
+  vào hồ sơ phát hành như bằng chứng có công dựng hình chứ không chỉ đọc.
+- Giọng TTS + hình lặp + kịch bản dài là tổ hợp rủi ro "không chân thực" cao
+  nhất. Bù bằng hình kể chuyện thật, góc nhìn riêng của người làm (chú thích
+  lịch sử, lựa chọn hư cấu được nói rõ) và không đăng hàng loạt các tập có
+  cùng nhịp dựng.
 - Lưu bằng chứng quá trình sáng tác: README của tập (phân cảnh, quyết định tái
   dùng, mốc QA) và lịch sử chỉnh kịch bản. Nếu bị xét lại, đây là bằng chứng.
 
@@ -68,6 +75,11 @@ cáo. Trọng tâm là máu me thì không có quảng cáo.
 - Xương, hài cốt, mộ: trình bày phẳng, sạch, như đồ vật trong truyện. Không vẽ
   thịt thối, nội tạng hay xác chưa khâm liệm.
 - Thương tích ở mức "không đồ họa": ngã, bất tỉnh, vết xước nhỏ, băng bó.
+- "Cắt trước" nghĩa là **thay** khoảnh khắc đồ họa bằng một hình khác có
+  chuyển động (bóng, lá bung, vật rơi, cận khuôn mặt phản ứng), không phải giữ
+  nguyên một khung yên trong khi lời kể tả va chạm. Lời kể chi tiết về thương
+  tích (tiếng xương rạn, máu) vẫn được tính khi tự đánh giá quảng cáo dù hình
+  sạch; ghi mốc đó vào hồ sơ.
 - Không lặp đi lặp lại chủ đề đau thương (bạo lực, mất mát) mà không có cốt
   truyện gắn kết. YouTube coi đây là nội dung gây khó chịu.
 
@@ -192,7 +204,11 @@ không quyết định thay YouTube. Giữ đúng tên các mục:
 - **Nhãn giả tưởng:** thẻ tựa và dòng đầu mô tả ghi "truyện hư cấu"
 - **Tự đánh giá quảng cáo:** Ngôn ngữ: không có; Bạo lực: nhẹ (03:12 ngã, không máu); Người lớn: không có; Gây sốc: không có; Chủ đề nhạy cảm: không có
 - **Mốc cần xem lại:** 03:12 cảnh ngã; 07:40 bóng trong giếng
+- **Đa dạng hình:** G9 52 bố cục, 4,6/phút, giữ lâu nhất 18 s; G10 đạt cả 9 cảnh hành động
 ```
+
+Mục **Đa dạng hình** là khuyến nghị (công cụ chưa bắt buộc): ghi số liệu G9,
+G10 và lý do cho mọi đoạn giữ khung dài có chủ ý.
 
 Giá trị cho phép: **Đối tượng** bắt đầu bằng "Không dành cho trẻ em" hoặc
 "Dành cho trẻ em"; **Giới hạn độ tuổi** và **Công bố AI** bắt đầu bằng "Có"

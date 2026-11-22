@@ -23,6 +23,38 @@ tắc đi kèm cách làm bằng component có sẵn.
 - Cắt thẳng là mặc định. Fade 6–12 khung cho hồi tưởng, tựa và đổi ánh sáng.
   Tránh hiệu ứng chuyển cảnh phô diễn (cube, flip) trong các phong cách này.
 
+## 2a. Danh sách góc máy và chống slideshow
+
+Phim kể bằng lời rất dễ thành "ảnh minh họa + giọng đọc". Với hoạt hình code,
+cách rẻ nhất để giữ người xem (và tránh bị YouTube coi là slideshow) là đổi
+hình theo nhịp câu kể, không phải theo nhịp cảnh.
+
+- **Ngân sách:** trung bình một góc máy mới (hoặc thay đổi bố cục rõ: đổi cỡ
+  cảnh, đổi trục, nhân vật vào/ra, đạo cụ đổi trạng thái) mỗi **8–15 s** lời
+  kể. Một bố cục không giữ quá **~20 s liên tục** trừ khi có chủ ý (khoảng
+  lặng, thẻ chữ) và README ghi lý do. Zoom/pan nhẹ trên cùng một khung **không**
+  tính là góc mới.
+- **Mỗi cảnh ≥ 2 góc**, cảnh trên 30 s ≥ 3 góc: thường là toàn xác lập → trung
+  hai người → cận chi tiết/phản ứng. Cảnh đối thoại dùng over-shoulder hoặc cận
+  luân phiên, giữ 180°.
+- **Câu kể có động từ hành động → hình phải đổi đúng câu đó.** Ghi vào phân
+  cảnh "câu i → thay đổi hình". Nhân vật nói/nghĩ → đổi `mood`, hướng nhìn,
+  tay; không giữ một `mood` suốt nhiều phút.
+- **Cảnh dài một bối cảnh** (phòng lab, khoảng rừng): chia thành các nhịp nhỏ
+  có góc riêng: cận màn hình, cận tay, góc từ sau lưng, tiền cảnh là cửa/thân
+  cây, góc thấp lên lõi năng lượng, góc nhìn của con thú. Dùng lại cùng bộ vẽ,
+  chỉ đổi camera và lớp tiền cảnh: rẻ mà vẫn đa dạng.
+- **Hành động bị giấu vẫn phải có hình.** Khi né bạo lực đồ họa, thay bằng
+  một hình đại diện có chuyển động: lá bung, chim vụt, bóng đổ lên thân cây,
+  máy quay rung một nhịp, vật rơi, rồi cắt sang hậu quả không đồ họa (nhân vật
+  ngồi dựa gốc cây ôm sườn). Giữ nguyên khung bình yên trong lúc lời kể tả va
+  chạm là lỗi kể chuyện, không phải "an toàn".
+- **Hình phải khớp chủ ngữ của câu.** Câu nói về phe khác, nơi khác, thời khác
+  (ví dụ "Ngoài Bắc, họ Trịnh…") cần hình của chính đối tượng đó (bản đồ, cờ,
+  bóng quân, biểu tượng), không dùng lại bóng của nhân vật chính.
+- Kiểm bằng `shot-variety.py` (G9) và khung giữa câu (G10) trong
+  [cổng chất lượng](quality-checklist.md).
+
 ## 3. Liên tục
 
 - Quy tắc 180°: trong một cảnh, nhân vật bên trái nhìn sang phải thì giữ như
@@ -46,6 +78,22 @@ tắc đi kèm cách làm bằng component có sẵn.
 - Hai nhân vật chạm nhau (vỗ vai, đỡ, kéo tay): người đi tới phải **dừng ở
   khoảng cách một cánh tay**, rồi mới đưa tay bằng `hands` tới đúng vai/tay
   người kia. Không để thân lồng vào nhau hay vai che mặt người đối diện.
+
+## 3a. Cắt khung chủ thể
+
+- Chừa khoảng trên đầu (headroom): đỉnh đầu/búi tóc cách mép trên ≥ 4% (~24
+  px) ở trung và toàn cảnh. Ở cận cảnh, nếu cắt thì cắt ở trán, không cắt ngang
+  cằm, cổ tay, đầu gối hay mắt cá.
+- Chủ thể chỉ được thò một phần qua mép khung khi đang **vào/ra** khung hoặc
+  khi đó là ý đồ (rình rập) và có đủ phần nhận ra được (mắt + mõm của con hổ).
+  Một mẩu thân hay nửa cái đầu đứng yên ở góc khung đọc như lỗi bố cục.
+- Primitive có "thân giả" phía dưới (ví dụ `TigerIllustration` pose
+  `portrait`: một khối hình thang dưới mặt) phải đặt sao cho khối đó chạy ra
+  ngoài mép dưới hoặc bị tiền cảnh che; nếu không, nó đọc như "đầu đặt trên
+  hộp".
+- Không để khung gần trống (chỉ vài đường tròn, nền phẳng) dưới một câu kể có
+  nội dung. Thẻ thông tin cũng cần chủ thể: số liệu, biểu tượng, hình người.
+- Kiểm ở cỡ phát nhỏ (điện thoại) và ở ảnh xám: chủ thể vẫn nhận ra được.
 
 ## 4. Chiều sâu
 

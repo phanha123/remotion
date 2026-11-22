@@ -1,7 +1,8 @@
 # Hồ sơ phong cách: Tây Sơn (lịch sử giả tưởng)
 
-Hồ sơ hình ảnh cho lịch sử giả tưởng về Tây Sơn; hiện không còn tập dựng sẵn
-trong checkout để mở làm mẫu.
+Hồ sơ hình ảnh cho lịch sử giả tưởng về Tây Sơn. Tập đang có:
+`ChetOTuongLai` trong `packages/example/src/TaySon/` (41 cảnh, 11:13, có bản
+thu). Dùng để học khung tập; xem các lỗi đã ghi ở §11 trước khi dựng tập mới.
 
 ## 1. Tham chiếu và phạm vi
 
@@ -93,3 +94,23 @@ Hồ Nhạc (áo dài, râu, dáng lớn), Hồ Lữ (đầu cạo, dáng nhỏ)
 `RolledBundle`, `InstrumentReadout`, `LanternGlow`, `StoryCaptionTrack`, `Sky`.
 Dựng cục bộ nền rừng nhiều lớp, nhà tranh, bản đồ và thẻ chương.
 Xem [danh mục](../component-catalog.md).
+
+## 11. Bài học từ bản xem duyệt `ChetOTuongLai` (22/11/2026)
+
+Xem trên 135 khung lấy mẫu đều và 73 khung dày ở phòng lõi và rừng. Mạnh:
+thẻ tựa, match cut bàn tay, hiệu ứng trắng/lỗ sâu, thẻ ba con số, bảng màu
+từng hồi rõ. Cần tránh ở tập sau:
+
+| Mốc            | Lỗi                                                                                  | Quy tắc                                                                |
+| -------------- | ------------------------------------------------------------------------------------ | ---------------------------------------------------------------------- |
+| 00:30–02:34    | Một bố cục phòng lõi + Phong đứng bàn điều khiển, chỉ đổi zoom                       | [§2a](../cinematic-craft.md#2a-danh-sách-góc-máy-và-chống-slideshow)   |
+| 03:46–07:27    | Khung hai nhân vật + hổ lặp ~25 lần; Hồ Thơm giữ cùng tư thế ngồi thủ và `strained` | §2a: góc nhìn của hổ, cận mắt, tiền cảnh lá, đổi `mood`                |
+| 05:57–06:22    | Cú vồ: hổ pose `spring` nằm dẹt sát đất, đọc như trượt chứ không như lao lên         | §2a: góc thấp, hổ rời mặt đất, tiền cảnh lá; cắt trước va chạm         |
+| 06:27–06:44    | "Nó chồm dậy… hất văng", "lưng đập vào thân cây" nhưng hình đứng yên                 | §2a: hành động bị giấu vẫn phải có hình đại diện                       |
+| 04:47, 05:27   | Chân dung hổ thành đầu đặt trên khối nâu                                             | [§3a](../cinematic-craft.md#3a-cắt-khung-chủ-thể)                      |
+| 04:50, 05:47   | Đầu Hồ Thơm chạm mép trên; nửa đầu hổ đứng yên ở góc phải                            | §3a                                                                    |
+| 08:34          | Khung gần trống (ba vòng tròn) dưới câu "nhớ lịch sử như bản báo cáo"                | §3a                                                                    |
+| 09:48          | "Ngoài Bắc, họ Trịnh…" dùng lại bóng ba anh em                                       | §2a: hình phải khớp chủ ngữ                                            |
+| 10:44          | "Một tay ôm bên sườn" nhưng hai tay buông                                            | G10 khớp lời–hình                                                      |
+
+Âm thanh của bản này chưa được nghe khi xem duyệt; kiểm riêng ở G6.

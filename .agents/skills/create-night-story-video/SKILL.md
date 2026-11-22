@@ -1,6 +1,6 @@
 ---
 name: create-night-story-video
-description: 'Dựng, kiểm tra và chuẩn bị đăng YouTube cho phim kể chuyện 2D có lời kể trong repo này. Dùng cho “truyện ma 2D”, “theo phong cách Dư một đốt xương”, tập Tây Sơn tiếp theo hoặc series mới, phân cảnh, animatic, tái dùng nhân vật/đạo cụ, đồng bộ lời kể–phụ đề, xuất 1080p, và cả khi hỏi tập phim có an toàn để kiếm tiền trên YouTube không (giới hạn quảng cáo, nội dung trẻ em, công bố AI, nội dung lặp lại, thumbnail). Use for editable illustrated story episodes even if Remotion is not mentioned. Không dùng cho phụ đề video nói chung, cắt lại MP4 hay sửa lõi Remotion/Studio.'
+description: 'Dựng, kiểm tra và chuẩn bị đăng YouTube cho phim kể chuyện 2D có lời kể trong repo này. Dùng cho “truyện ma 2D”, “theo phong cách Dư một đốt xương”, tập Tây Sơn tiếp theo hoặc series mới, phân cảnh, animatic, xem và chấm một bản dựng có sẵn (góc máy lặp, lời kể lệch hình, cắt khung), tái dùng nhân vật/đạo cụ, đồng bộ lời kể–phụ đề, xuất 1080p, và cả khi hỏi tập phim có an toàn để kiếm tiền trên YouTube không (giới hạn quảng cáo, nội dung trẻ em, công bố AI, nội dung lặp lại, thumbnail). Use for editable illustrated story episodes even if Remotion is not mentioned. Không dùng cho phụ đề video nói chung, cắt lại MP4 hay sửa lõi Remotion/Studio.'
 ---
 
 # Sản xuất phim 2D minh họa có lời kể
@@ -60,6 +60,11 @@ khác: **không bao giờ đăng nó** hay bê nội dung của nó vào tập m
 - Bảng phân cảnh trong README: **mốc → manh mối/hành động → cỡ cảnh và góc →
   chuyển động và chữ → âm thanh → component**. Viết cảnh nhạy cảm ở mức không
   đồ họa ngay từ phân cảnh; sửa sau khi đã vẽ tốn gấp nhiều lần.
+- Kèm **danh sách góc máy**: mỗi câu kể có hành động thấy được được gán một
+  góc máy (setup) và **thay đổi hình** của nó (ai làm gì, đạo cụ đổi ra sao).
+  Câu nào không ghi được thay đổi hình thì đó là chỗ phim sẽ thành slideshow.
+  Ngân sách và cách đổi góc ở
+  [ngữ pháp điện ảnh §2a](references/cinematic-craft.md#2a-danh-sách-góc-máy-và-chống-slideshow).
 - Dựng animatic trước: cảnh bằng primitive sẵn có với timing nháp, chạy
   `check-captions`, xem nhịp trong Studio, rồi mới vẽ chi tiết.
 - Nếu chỉ được giao lập kế hoạch, dừng ở brief, phân cảnh và bảng tái dùng;
@@ -123,6 +128,19 @@ nhìn và nhận diện; tay/chân và đạo cụ có điểm tựa ở mọi k
 vai, cầm, đặt, giẫm); chiều sâu nhiều lớp; ánh sáng có nguồn; chuyển động phụ
 tất định; mỗi tập có ít nhất một hình ảnh hoặc cơ chế kể chưa dùng ở tập trước.
 
+Ba lỗi đã gặp ở bản dựng thật (`ChetOTuongLai`, 22/11/2026), cần chặn ngay từ
+phân cảnh vì sửa sau rất tốn:
+
+- **Một góc máy kéo dài nhiều phút.** Phòng lõi giữ cùng một bố cục ~2,5 phút,
+  rừng giữ cùng khung hai nhân vật + hổ ~4 phút, chỉ khác zoom nhẹ. Người xem
+  thấy ảnh tĩnh có lời đọc; YouTube có thể coi là slideshow.
+- **Lời kể đi một đằng, hình một nẻo.** "Nó chồm dậy, hất Trần Phong văng đi",
+  "lưng hắn đập vào thân cây" nhưng khung vẫn là hai nhân vật đứng yên. Né cảnh
+  đồ họa không có nghĩa là không có gì xảy ra: dùng hậu quả, bóng, cận vật.
+- **Cắt khung hỏng chủ thể.** Đầu nhân vật chạm mép trên, nửa con hổ thò vào
+  góc, chân dung hổ thành "đầu đặt trên khối nâu", khung gần như trống chỉ có
+  vài vòng tròn. Xem [§3a](references/cinematic-craft.md#3a-cắt-khung-chủ-thể).
+
 ## 7. Âm thanh và lời kể
 
 - Ưu tiên giọng người dùng cung cấp hoặc đã duyệt.
@@ -141,12 +159,19 @@ tất định; mỗi tập có ít nhất một hình ảnh hoặc cơ chế k�
 
 ## 8. Kiểm tra chất lượng
 
-Chạy các cổng G1–G8 trong [cổng chất lượng](references/quality-checklist.md):
+Chạy các cổng G1–G10 trong [cổng chất lượng](references/quality-checklist.md):
 typecheck và format, `check-captions`, `render-keyframes` ở độ phân giải giao
 với danh sách khung bắt buộc, tất định (`--repeat 2`), hồi quy `--compare` khi
-sửa code dùng chung, phát toàn phim trong Studio, `audit-skill`, và
-`check-release` cho bản sẽ đăng. Hash trùng chỉ cho biết ảnh ổn định, không
-thay việc xem bố cục và các mốc tiếp xúc. Cổng nào chưa chạy thì ghi rõ.
+sửa code dùng chung, phát toàn phim trong Studio, `audit-skill`, `check-release`
+cho bản sẽ đăng, **độ đa dạng góc máy** (`shot-variety.py`) và **khớp lời–hình**
+(`cue-frames.mjs` → render khung giữa mỗi câu kể). Hash trùng chỉ cho biết ảnh
+ổn định, không thay việc xem bố cục và các mốc tiếp xúc. Cổng nào chưa chạy
+thì ghi rõ.
+
+Khi người dùng nhờ **đánh giá một bản dựng có sẵn**: xem khung thật (render
+keyframes hoặc Studio), không chỉ đọc mã hay README; ghi lỗi theo mốc thời
+gian; nói rõ phần chưa kiểm được (ví dụ chưa nghe âm thanh). Không sửa phim
+nếu chỉ được giao đánh giá; ảnh QA để ngoài thư mục tập (`out/skill-review/…`).
 
 ## 9. Chuẩn bị đăng YouTube
 

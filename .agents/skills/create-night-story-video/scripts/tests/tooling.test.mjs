@@ -222,3 +222,49 @@ test('audit phân biệt trình dò lỗi với truy vấn hợp lệ không có
 	assert.notEqual(result.status, 0);
 	assert.match(result.stderr, /Không đo được truy vấn/);
 });
+
+test('cue-frames đổi câu kể thành khung giữa câu theo mốc cảnh', (t) => {
+	const dir = scratch(t);
+	const file = join(dir, 'narration.json');
+	const cue = (text, startMs, endMs) => ({
+		text,
+		startMs,
+		endMs,
+		timestampMs: null,
+		confidence: null,
+	});
+	writeFileSync(
+		file,
+		JSON.stringify({
+			fps: 24,
+			scenes: [
+				{
+					id: 'a',
+					fromFrame: 0,
+					durationFrames: 48,
+					captions: [cue('Một', 0, 1000)],
+				},
+				{
+					id: 'b',
+					fromFrame: 48,
+					durationFrames: 96,
+					captions: [cue('Hai\nba', 500, 1500), cue('Bốn', 2000, 3000)],
+				},
+			],
+		}),
+	);
+	const rows = cli('cue-frames', file);
+	assert.equal(rows.status, 0, rows.stderr);
+	assert.match(rows.stdout, /^\s+12\s+a#1\s+Một$/m);
+	assert.match(rows.stdout, /^\s+72\s+b#1\s+Hai \/ ba$/m);
+	const list = cli(
+		'cue-frames',
+		file,
+		'--list',
+		'--scene',
+		'b',
+		'--at',
+		'start',
+	);
+	assert.equal(list.stdout.trim(), '60,96');
+});
