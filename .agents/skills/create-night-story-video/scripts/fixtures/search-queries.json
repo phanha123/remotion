@@ -1,0 +1,62 @@
+{
+	"$comment": "Benchmark for find-components. Queries that expected only components from removed episodes were dropped; totals are not comparable with earlier fixtures. Expectations are regexes tested against result lines (#Symbol). Do not tune catalog keywords against 'holdout'.",
+	"directory": "packages/example/src",
+	"sets": {
+		"audit-en": [
+			{"query": ["vignette"], "expect": "#InkStage\\b"},
+			{"query": ["glow", "halo"], "expect": "#OrbitCore\\b"},
+			{
+				"query": ["subtitle", "caption"],
+				"expect": "#(StorySubtitle|StoryCaptionTrack)\\b"
+			},
+			{"query": ["figure", "character"], "expect": "#InkFigure\\b"},
+			{"query": ["arm", "limb", "hand"], "expect": "#Limb\\b"},
+			{"query": ["sky", "night", "moon"], "expect": "#Sky\\b"},
+			{"query": ["tree", "forest"], "expect": "#Tree\\b"},
+			{
+				"query": ["readout", "screen", "hud"],
+				"expect": "#InstrumentReadout\\b"
+			},
+			{"query": ["bundle", "prop"], "expect": "#RolledBundle\\b"},
+			{"query": ["tiger", "animal"], "expect": "#TigerIllustration\\b"}
+		],
+		"holdout": [
+			{"query": ["phụ đề"], "expect": "#(StorySubtitle|StoryCaptionTrack)\\b"},
+			{"query": ["tối mép"], "expect": "#InkStage\\b"},
+			{"query": ["vân giấy"], "expect": "#(InkStage|PaperTexture)\\b"},
+			{"query": ["quầng sáng"], "expect": "#(OrbitCore|LanternGlow)\\b"},
+			{"query": ["nhân vật"], "expect": "#(InkFigure|Character)\\b"},
+			{"query": ["cánh tay"], "expect": "#Limb\\b"},
+			{"query": ["bầu trời đêm"], "expect": "#Sky\\b"},
+			{"query": ["cây rừng"], "expect": "#Tree\\b"},
+			{"query": ["bảng thông số"], "expect": "#InstrumentReadout\\b"},
+			{"query": ["đạo cụ cuộn"], "expect": "#RolledBundle\\b"},
+			{"query": ["con hổ"], "expect": "#TigerIllustration\\b"},
+			{"query": ["đếm xương"], "expect": "#(Opening|BoneCount|BoneLineup)\\b"}
+		],
+		"traps": [
+			{"query": ["rain"], "forbid": "#Grain\\b"},
+			{"query": ["grave", "tomb"], "forbid": "#Grain\\b"},
+			{"query": ["lantern", "lamp"], "forbid": "#(Grain|CaptionsContent)\\b"},
+			{"query": ["fog", "mist"], "forbid": "#Grain\\b"}
+		]
+	},
+	"knownReusable": [
+		"InkStage",
+		"InkFigure",
+		"FigureLook",
+		"OrbitCore",
+		"RolledBundle",
+		"StoryCaptionTrack",
+		"StorySubtitle",
+		"TigerIllustration",
+		"InstrumentReadout",
+		"CastMotion",
+		"LanternGlow",
+		"Limb",
+		"getLimbJoint",
+		"Sky",
+		"Tree"
+	],
+	"films": ["packages/example/src/DuMotDotXuong/entry.tsx"]
+}

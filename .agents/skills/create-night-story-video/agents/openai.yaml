@@ -1,4 +1,4 @@
 interface:
-  display_name: 'Dựng truyện ma đêm khuya'
-  short_description: 'Dựng theo mẫu Dư một đốt xương, ưu tiên component sẵn có'
-  default_prompt: 'Dùng $create-night-story-video để dựng một tập mới theo phong cách Dư một đốt xương. Rà soát component có sẵn trước; chỉ tạo phần còn thiếu và ghi lại cách tái sử dụng.'
+  display_name: 'Phim hoạt hình 2D minh họa'
+  short_description: 'Dựng tập 2D, tái dùng component, kiểm chất lượng và YouTube'
+  default_prompt: 'Dùng $create-night-story-video để sản xuất một tập mới (mặc định phong cách Dư một đốt xương). Dò và tái dùng component có sẵn trước, viết câu chuyện mới khác các tập trước, dựng animatic từ story.ts, chạy các cổng chất lượng G1–G8 (gồm hồ sơ phát hành YouTube) và báo lại phần dùng lại / mở rộng / tạo mới cùng các mốc chính sách cần xem.'

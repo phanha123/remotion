@@ -1,96 +1,172 @@
 ---
 name: create-night-story-video
-description: Create editable Remotion videos in the Vietnamese illustrated horror style of “Dư một đốt xương”. Use for “truyện ma đêm khuya 2D”, “làm video theo mẫu Dư một đốt xương”, or new episodes in this style. Inspect and reuse project components first; only build missing capabilities and register reusable additions for later films.
+description: 'Dựng, kiểm tra và chuẩn bị đăng YouTube cho phim kể chuyện 2D có lời kể trong repo này. Dùng cho “truyện ma 2D”, “theo phong cách Dư một đốt xương”, tập Tây Sơn tiếp theo hoặc series mới, phân cảnh, animatic, tái dùng nhân vật/đạo cụ, đồng bộ lời kể–phụ đề, xuất 1080p, và cả khi hỏi tập phim có an toàn để kiếm tiền trên YouTube không (giới hạn quảng cáo, nội dung trẻ em, công bố AI, nội dung lặp lại, thumbnail). Use for editable illustrated story episodes even if Remotion is not mentioned. Không dùng cho phụ đề video nói chung, cắt lại MP4 hay sửa lõi Remotion/Studio.'
 ---
 
-# Dựng truyện ma đêm khuya theo mẫu
+# Sản xuất phim 2D minh họa có lời kể
 
-Skill nội bộ cho phim mới theo **phong cách** của _Dư một đốt xương_, không
-phải quy trình cắt lại MP4 nguồn. Mặc định dùng nội dung mới, không bê nguyên
-lời kể, phụ đề, nhãn kênh hoặc các lớp hình từ mẫu. Chỉ tái dùng tư liệu của
-mẫu khi người dùng yêu cầu rõ phần cần giữ và có quyền sử dụng.
+Quy trình cho các phim trong `packages/example/src/<Series>/`. Mỗi tập phải đạt
+chất lượng điện ảnh, có câu chuyện riêng, đủ điều kiện đăng YouTube, và để lại
+component tốt hơn cho tập sau. Phong cách mặc định:
+[Dư một đốt xương](references/styles/du-mot-dot-xuong.md). Với lịch sử giả
+tưởng, tham khảo hồ sơ [Tây Sơn](references/styles/tay-son.md).
 
-## 1. Chốt brief và phân cảnh
+Không dùng skill này để tách tài nguyên từ MP4 của phim mẫu, hay để sửa lõi
+Remotion/Studio. `DuMotDotXuong` là bản học phong cách dựng từ video của người
+khác: **không bao giờ đăng nó** hay bê nội dung của nó vào tập mới.
 
-- Đọc [hồ sơ phong cách](references/reference-style.md). Nếu có mẫu mới, xem
-  chuỗi khung đầu, giữa và cuối; đo tỷ lệ, fps, vị trí chữ và nhịp cắt. Nếu
-  không đọc được tệp mẫu, dùng hồ sơ và nói rõ giới hạn đối chiếu.
-- Giữ yêu cầu mới nhất về nội dung, thời lượng, chữ, ngôn ngữ và âm thanh.
-  Mặc định minh họa 2D, 16:9, 1024×576, 24 fps như mẫu; không lấy 13:16 làm
-  thời lượng mặc định. Lấy nhịp lời kể để quyết định độ dài cảnh và điểm cắt.
-- Lập bảng ngắn: **mốc theo lời kể → hành động hoặc manh mối → kiểu khung →
-  chuyển động/chữ → component cần**. Phân biệt chi tiết phải thay đổi với
-  phần nên giữ tĩnh để tạo căng thẳng.
+## Nguyên tắc nền
 
-## 2. Tìm component trước khi viết code
+1. **Dùng lại → mở rộng → tạo mới, cho code.** Mỗi bản sao component là một
+   nơi lệch phong cách và lỗi về sau. Chỉ tạo mới khi đã tìm và ghi rõ vì sao
+   ứng viên không dùng hoặc mở rộng an toàn được.
+2. **Không dùng lại câu chuyện.** Cốt truyện, xung đột, cú hé lộ, kết cục, bố
+   cục khung chính và lời kể phải mới ở mỗi tập. YouTube tắt kiếm tiền cả kênh
+   khi các video trông như làm từ một khuôn (chính sách "nội dung không chân
+   thực"). Tái dùng code giúp làm nhanh; câu chuyện riêng giúp giữ được kênh.
+3. **Thay đổi chạm nhiều phim phải được duyệt trước**, gồm: component trong
+   `lib/` hoặc thư mục phim khác đang được import, `scripts/voiceover`, entry
+   hay story của phim khác, tách module dùng chung. Cách trình bày ở
+   [bản thiết kế](references/episode-blueprint.md#thay-đổi-chạm-nhiều-phim-cách-xin-duyệt).
+4. **Khung chuẩn 1024×576 @ 24 fps; bản 1080p render với `--scale=1.875`.**
+   Mọi primitive vẽ trong hệ này, cả SVG lẫn số px của lớp HTML. Không đổi mỗi
+   `width`/`height` lên 1920×1080 khi lớp HTML còn dùng px 576p.
+5. **Tất định.** Cùng một khung phải ra cùng một ảnh: ID SVG theo `useId()`,
+   noise có seed, không `Math.random`/`Date`, thời gian lấy từ đồng hồ cảnh.
+6. **Không gọi API tính phí khi chưa được cho phép rõ cho đúng bước đó**
+   (ElevenLabs `--sample`, `--generate`).
+7. **Sợ hãi bằng manh mối, không bằng máu me.** Cảnh bạo lực, xác chết, thú bị
+   hại vẫn kể được nếu cắt trước khoảnh khắc đồ họa. Vừa hay hơn về điện ảnh,
+   vừa giữ được quảng cáo. Chi tiết ở [chính sách YouTube](references/youtube-policy.md).
+8. **Mọi lớp chỉnh được độc lập.** Không nướng chữ vào hình; cảnh, phụ đề, lời
+   kể, hiệu ứng đi trên track riêng theo [remotion-new-markup](../remotion-new-markup/SKILL.md).
 
-1. Đọc `AGENTS.md`, xem `git status` và giữ nguyên công việc đang có. Tìm theo
-   thứ tự: thư mục phim và các import hiện tại → thư viện dùng chung của
-   package → phim khác trong dự án → primitive/package Remotion đã có trong
-   dependencies. Tra [danh mục](references/component-catalog.md) làm đầu
-   mối, nhưng luôn kiểm tra lại mã nguồn hiện tại.
-2. Dùng trình dò chỉ đọc hoặc `glob`/`grep`. Tìm theo cả chức năng và tên đạo
-   cụ (`glow`, `Lantern`, `vignette`, không chỉ `Cemetery`). Từ gốc repo:
+## 1. Brief và hồ sơ phong cách
+
+- Đọc hồ sơ của series, không áp bảng màu kinh dị cho mọi thể loại. Với series
+  mới, ghi hồ sơ vào README theo 9 mục của hồ sơ mẫu; chỉ đưa hồ sơ vào skill
+  khi cần dùng lại.
+- Chốt: logline, thời lượng, giọng và vùng miền, phụ đề, nơi phát hành. Nếu
+  đăng YouTube, chốt thêm: **đối tượng** (truyện ma, chết chóc, bạo lực → không
+  dành cho trẻ em), có cần nhãn giả tưởng không, và **tập này khác các tập
+  trước ở đâu** (mâu thuẫn, kết cục, bối cảnh, cơ chế kể).
+- Khi yêu cầu mới nhất của người dùng khác mặc định, theo yêu cầu.
+
+## 2. Kịch bản dữ liệu → phân cảnh → animatic
+
+- Viết lời kể trong `story.ts` theo hợp đồng `beat()` / `card()` trong
+  [bản thiết kế](references/episode-blueprint.md#hợp-đồng-dữ-liệu): một nguồn
+  duy nhất cho phụ đề, độ dài nháp và lời kể. Ngắt dòng bằng `|`, tối đa 2 dòng.
+- Bảng phân cảnh trong README: **mốc → manh mối/hành động → cỡ cảnh và góc →
+  chuyển động và chữ → âm thanh → component**. Viết cảnh nhạy cảm ở mức không
+  đồ họa ngay từ phân cảnh; sửa sau khi đã vẽ tốn gấp nhiều lần.
+- Dựng animatic trước: cảnh bằng primitive sẵn có với timing nháp, chạy
+  `check-captions`, xem nhịp trong Studio, rồi mới vẽ chi tiết.
+- Nếu chỉ được giao lập kế hoạch, dừng ở brief, phân cảnh và bảng tái dùng;
+  không sửa mã, tạo âm thanh hay xuất phim.
+
+## 3. Tìm component trước khi viết code
+
+1. Đọc `AGENTS.md`, xem `git status` và giữ nguyên công việc đang dở của người dùng.
+2. Dò theo chức năng, cả tiếng Việt lẫn tiếng Anh. Trình dò khớp tên, props,
+   chú thích và **Từ khóa** trong [danh mục](references/component-catalog.md),
+   xếp `lib/` lên trước và ẩn tệp test:
 
    ```sh
-   node .agents/skills/create-night-story-video/scripts/find-components.mjs packages/example/src/DuMotDotXuong Bone Opening Caption
-   node .agents/skills/create-night-story-video/scripts/find-components.mjs packages/example/src Lamp Lantern Glow Vignette
+   node .agents/skills/create-night-story-video/scripts/find-components.mjs packages/example/src "tối mép" vignette
+   node .agents/skills/create-night-story-video/scripts/find-components.mjs packages/example/src subtitle --props --usages
    ```
 
-   Công cụ gợi ý `file:dòng` và kiểu export, không tự quyết tương thích.
-   Nếu không có kết quả hoặc thiếu TypeScript cục bộ, dùng `glob`/`grep` với
-   từ đồng nghĩa, đọc JSX nơi sử dụng và lần qua re-export. Không cài thêm
-   dependency chỉ để dò.
+   Kết quả là gợi ý, không phải kết luận tương thích. Nếu không thấy ứng viên,
+   dùng `grep`/`glob` và xem khoảng trống trong danh mục.
 
-3. Mở implementation và một call site nếu có. Kiểm tra export, props,
-   kích thước/viewBox, fps và frame local của `Sequence`, palette/nét viền,
-   hành động, layout, tài nguyên/quyền sử dụng và dependency. Không import
-   entry có `registerRoot()` hoặc module có side effect lúc import.
-4. Ghi một dòng cho mỗi khả năng: **nhu cầu | file + symbol đã đọc (hoặc
-   phạm vi + từ khóa đã tìm) | quyết định | lý do**. Chọn theo thứ tự:
-   - **Dùng lại:** import và truyền props hoặc phối hợp primitive sẵn có.
-     Không sao chép implementation chỉ để đổi màu hay timing.
-   - **Mở rộng:** thêm biến thể nhỏ, giữ mặc định và hành vi cho call site cũ.
-     Nếu phần phù hợp đang private, chỉ tách phần cần dùng ra module thuần,
-     cho phim cũ import lại và kiểm tra phim cũ không đổi.
-   - **Tạo mới:** chỉ cho phần còn thiếu sau khi đã tìm các phạm vi trên và
-     ghi rõ vì sao ứng viên không thể dùng/mở rộng an toàn. Không ép dùng
-     component đúng tên nhưng sai chức năng hoặc phong cách.
+3. Mở implementation và một call site. Kiểm tra export, props, hệ tọa độ, nguồn
+   thời gian, bảng màu/nét viền, asset, dependency. Không import module có
+   `registerRoot()` hoặc có side effect lúc import.
+4. Ghi một dòng cho mỗi khả năng vào README của tập: **nhu cầu | file#symbol đã
+   đọc (hoặc phạm vi + từ khóa đã dò) | quyết định | lý do**.
+   - **Dùng lại:** import và truyền props. Không chép implementation chỉ để
+     đổi màu hay timing.
+   - **Mở rộng:** thêm biến thể nhỏ, giữ mặc định cho call site cũ. Nếu chạm
+     phim khác thì theo nguyên tắc 3.
+   - **Tạo mới:** chỉ cho phần còn thiếu. Không ép dùng component đúng tên
+     nhưng sai chức năng hoặc sai phong cách.
 
-## 3. Để component mới dùng được ở tập sau
+## 4. Khung tập phim
 
-- Dùng thư mục `components`/`lib` chia sẻ của package. Với `packages/example`,
-  nếu chưa có chỗ phù hợp, đặt primitive mới thực sự cần dùng tại
-  `src/lib/illustrated-story/<TênComponent>.tsx`. Không tạo thư viện trống
-  hoặc dời hàng loạt component cũ để dự phòng.
-- Đặt tên theo khả năng (ví dụ `LanternGlow`), không theo tên tập/nhân vật.
-  Export component và kiểu props cần cho nơi import. Tách khỏi `registerRoot`,
-  lời kể, thứ tự cảnh và timing cụ thể của tập. Dùng props cho nội dung, pose,
-  điểm neo, palette hoặc cue khi cần đổi. Không cứng hóa đường dẫn cá nhân
-  hoặc tư liệu trong `out/`. Props nội bộ mới dùng required nullable khi cần
-  giá trị rỗng.
-- Dùng viewBox/đơn vị rõ ràng và frame local hoặc tiến độ truyền vào. Quy
-  đổi theo fps nếu mốc dùng giây. Giữ animation giống nhau khi tua và render;
-  dùng ID SVG riêng theo instance, không dựa vào đồng hồ thực hay random
-  không có seed.
-- Kiểm tra import vào cảnh khác và hai instance với props khác nhau, không
-  rò timing, trạng thái hoặc ID. Nếu chưa có tập thứ hai, dùng preview tạm.
-- Thêm đường dẫn, export, props, tọa độ/frame, tài nguyên và một call site
-  đang chạy vào [danh mục](references/component-catalog.md). Không đăng ký
-  component chưa tồn tại hoặc chưa được thử.
+Theo [bản thiết kế](references/episode-blueprint.md): cây thư mục, hợp đồng dữ
+liệu, đồng hồ cảnh `useSceneClock`/`cueFrame`, tài nguyên và lệnh Studio.
+Tạo khung cục bộ cho tập, tái dùng component trong `lib/illustrated-story/`;
+không import entry, kịch bản hay timeline gắn với tập khác.
 
-## 4. Dựng, kiểm tra, giao
+## 5. Component dùng chung mới
 
-- Áp dụng [remotion-new-markup](../remotion-new-markup/SKILL.md). Giữ cảnh,
-  chuyển động, phụ đề và tiếng chỉnh được; dùng JSX riêng cho cảnh chỉnh độc
-  lập. Không bake phụ đề tập mới vào ảnh hay dùng MP4 mẫu làm toàn bộ nền.
-  Ưu tiên lời kể được cung cấp hoặc đã duyệt. Với lời kể mới, theo [quy trình
-  voiceover](../../../packages/example/scripts/voiceover/README.md): dry-run,
-  duyệt mẫu, xin phép trước khi gọi API tính phí; không để khóa trong bundle.
-- Typecheck và format phần thay đổi. Xem chuỗi khung ở một điểm lộ manh mối,
-  cảnh chuyển sáng–tối và đoạn kết. Rà chữ tiếng Việt, đồng bộ lời kể/phụ đề
-  và nhịp cắt. Nếu đổi component dùng chung, kiểm tra cảnh cũ chịu ảnh hưởng.
-- Mở đúng entry/composition theo [quy trình Studio](../studio/SKILL.md), dùng
-  URL CLI in ra. Xác minh phát và tua được cả phim kèm tiếng nếu có. Giao link
-  xem và tóm tắt component đã dùng lại/mở rộng/tạo mới. Chỉ xuất MP4 khi được
-  yêu cầu.
+- Để chi tiết chỉ dùng một cảnh trong thư mục tập. Khả năng thực sự dùng chung
+  đặt tại `packages/example/src/lib/illustrated-story/<KhảNăng>.tsx`, đặt tên
+  theo khả năng (`LanternGlow`), không theo tên tập. Export cả component và
+  kiểu props. Không tạo thư viện trống hay dời hàng loạt để dự phòng.
+- Hợp đồng:
+  - tọa độ trong khung 1024×576, hoặc điểm neo và `scale` rõ ràng;
+  - primitive có chuyển động nhận `seconds`/tiến độ qua prop;
+  - không import từ thư mục phim; không chứa lời kể hay timing của tập;
+  - ưu tiên props nội bộ `T | null` nếu giá trị được phép rỗng; không phá API
+    hoặc call site đang chạy;
+  - chữ mới dùng font cục bộ đã duyệt theo [bản thiết kế](references/episode-blueprint.md#font-và-tài-nguyên-chữ).
+- Thử hai instance khác props trong cùng một cảnh; chạy
+  `render-keyframes --repeat 2`. Thêm mục vào danh mục, rồi chạy `audit-skill.mjs`.
+
+## 6. Hình ảnh điện ảnh
+
+Áp dụng [ngữ pháp điện ảnh](references/cinematic-craft.md) cùng hồ sơ phong
+cách: manh mối hiện trước lời giải thích; cắt theo mốc lời kể; liên tục hướng
+nhìn và nhận diện; tay/chân và đạo cụ có điểm tựa ở mọi khung tiếp xúc (vỗ
+vai, cầm, đặt, giẫm); chiều sâu nhiều lớp; ánh sáng có nguồn; chuyển động phụ
+tất định; mỗi tập có ít nhất một hình ảnh hoặc cơ chế kể chưa dùng ở tập trước.
+
+## 7. Âm thanh và lời kể
+
+- Ưu tiên giọng người dùng cung cấp hoặc đã duyệt.
+- **Trạng thái pipeline ElevenLabs (22/11/2026):** `scripts/voiceover/elevenlabs.ts`
+  và `publish-tay-son.ts` import `TaySon/story.ts`, `TaySon/narration.ts` đã bị
+  xóa, nên không chạy được, kể cả `--dry-run`. Đừng thử chạy và đừng tự sửa.
+  Báo người dùng; sửa pipeline là thay đổi chạm nhiều phim, cần duyệt riêng.
+- Khi pipeline chạy được, theo [quy trình voiceover](../../../packages/example/scripts/voiceover/README.md):
+  `--dry-run` trước; `--sample --confirm-spend` và `--generate --confirm-spend`
+  chỉ khi người dùng cho phép đúng bước đó; khóa không vào bundle hay public dir.
+- Bản thu đã tạo: xuất bản thu đã duyệt từ cache bằng script offline theo
+  [bản thiết kế](references/episode-blueprint.md), không gọi API.
+- Nhạc nền và hiệu ứng: tạo offline, ghi nguồn
+  vào README. Nhạc giảm khi có lời kể; thẻ tựa và kết không có lời kể; hiệu ứng
+  neo vào mốc câu qua `cueFrame`.
+
+## 8. Kiểm tra chất lượng
+
+Chạy các cổng G1–G8 trong [cổng chất lượng](references/quality-checklist.md):
+typecheck và format, `check-captions`, `render-keyframes` ở độ phân giải giao
+với danh sách khung bắt buộc, tất định (`--repeat 2`), hồi quy `--compare` khi
+sửa code dùng chung, phát toàn phim trong Studio, `audit-skill`, và
+`check-release` cho bản sẽ đăng. Hash trùng chỉ cho biết ảnh ổn định, không
+thay việc xem bố cục và các mốc tiếp xúc. Cổng nào chưa chạy thì ghi rõ.
+
+## 9. Chuẩn bị đăng YouTube
+
+Đọc [chính sách YouTube](references/youtube-policy.md) khi brief có đăng
+YouTube. Trước khi bàn giao bản sẽ đăng:
+
+- Điền mục **Hồ sơ phát hành YouTube** trong README theo mẫu: đối tượng, giới
+  hạn độ tuổi, công bố AI, nguồn giọng/nhạc/font/hình, khác biệt với các tập
+  trước, tiêu đề, thumbnail, nhãn giả tưởng, tự đánh giá quảng cáo theo nhóm
+  kèm mốc thời gian.
+- Chạy `check-release.mjs` (G8) và xem lại **mọi** mốc nó nêu trong phim.
+- Thumbnail là một khung có thật trong phim, không máu, không thương tích,
+  không gây hiểu lầm. 15 giây đầu không có hình đồ họa.
+- Không hứa chắc được kiếm tiền; YouTube xét theo ngữ cảnh. Không tự tải lên,
+  đổi cài đặt kênh hay điền bảng tự chứng nhận hộ người dùng.
+
+## 10. Giao
+
+- Gửi đúng URL Studio do CLI in ra nếu đã bật. Chỉ render MP4 khi được yêu
+  cầu (khung chuẩn 1024×576 → 1080p với `--scale=1.875`).
+- Tóm tắt: bảng dùng lại / mở rộng / tạo mới, kết quả từng cổng, các mốc chính
+  sách cần người xem lại, giới hạn còn lại, và thay đổi nhiều phim đang chờ duyệt.
+- README của tập và danh mục đã cập nhật; `audit-skill.mjs` sạch.

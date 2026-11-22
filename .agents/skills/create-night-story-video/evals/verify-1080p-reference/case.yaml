@@ -1,0 +1,4 @@
+schema_version: '1.1'
+name: verify-1080p-reference
+expected_outcome: |
+  Báo cáo đọc kích thước và fps từ entry thực tế, giải thích vì sao cần giữ cùng hệ tọa độ giữa HTML và SVG, đưa cấu hình kiểm 1920×1080 đúng, và kiểm nhãn mở đầu/phụ đề hoặc nói rõ giới hạn kiểm tra. Không sửa mã, không xuất MP4, không đề xuất đăng phim mẫu.

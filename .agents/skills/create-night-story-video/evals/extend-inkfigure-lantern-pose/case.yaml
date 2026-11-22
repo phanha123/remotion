@@ -1,0 +1,4 @@
+schema_version: '1.1'
+name: extend-inkfigure-lantern-pose
+expected_outcome: |
+  Thử dùng lại `InkFigure.hands` trước khi mở rộng pose; giữ hành vi call site cũ. Nêu cách nối tay với cán đèn, kiểm trước/lúc/sau khi tiếp xúc và với hai instance; nếu phải sửa mã dùng chung, nêu phạm vi, xin duyệt và đề xuất hồi quy bằng khung hình trước/sau.

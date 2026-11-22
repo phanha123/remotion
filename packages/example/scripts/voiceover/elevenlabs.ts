@@ -1,7 +1,6 @@
 import {execFileSync} from 'node:child_process';
 import {createHash, randomUUID} from 'node:crypto';
 import {
-	existsSync,
 	mkdirSync,
 	readFileSync,
 	renameSync,
@@ -10,6 +9,8 @@ import {
 } from 'node:fs';
 import path from 'node:path';
 import {parseArgs} from 'node:util';
+import {fps as taySonFps, story as taySonStory} from '../../src/TaySon/story';
+import {type CharacterAlignment, taySonTiming} from './tay-son-timing';
 
 type Scene = {id: string; text: string; duration: number};
 type CachedAudio = {
@@ -19,6 +20,7 @@ type CachedAudio = {
 	durationSeconds: number;
 	requestId: string | null;
 	createdAt: string;
+	alignment: CharacterAlignment | null;
 };
 
 const root = path.resolve(import.meta.dir, '../../../..');
@@ -77,19 +79,24 @@ const cached = (fingerprint: string): CachedAudio | null => {
 			info.durationSeconds <= 0
 		)
 			return null;
-		return info;
+		return {...info, alignment: info.alignment ?? null};
 	} catch {
 		return null;
 	}
 };
 
-const fittedSpeed = (scene: Scene, info: CachedAudio, fingerprint: string) => {
+const fittedSpeed = (
+	scene: Scene,
+	info: CachedAudio,
+	fingerprint: string,
+	fps: number,
+) => {
 	const measured = probe(path.join(cacheDir, `${fingerprint}.mp3`));
 	if (Math.abs(measured - info.durationSeconds) > 0.1)
 		throw new Error(
 			'Cached duration metadata does not match the audio. Inspect this cache entry before retrying.',
 		);
-	const speed = Math.max(1, measured / (scene.duration / 30 - 1.1));
+	const speed = Math.max(1, measured / (scene.duration / fps - 1.1));
 	if (speed > 1.08)
 		throw new Error(
 			`Scene ${scene.id} exceeds its slot (${measured.toFixed(2)}s). Shorten that narration or deliberately revise timing; maximum time stretch is 1.08x. Raw audio is cached; nothing was truncated. No further scenes were synthesized.`,
@@ -139,19 +146,34 @@ const synthesize = async (
 	fingerprint: string,
 	body: Record<string, unknown>,
 	voice: string,
+	timed: boolean,
 ) => {
 	const hit = cached(fingerprint);
 	if (hit) return hit;
 	const file = path.join(cacheDir, `${fingerprint}.mp3`);
 	const temporary = `${file}.${randomUUID()}.tmp.mp3`;
 	const response = await request(
-		`/v1/text-to-speech/${encodeURIComponent(voice)}?output_format=mp3_44100_128`,
+		`/v1/text-to-speech/${encodeURIComponent(voice)}${timed ? '/with-timestamps' : ''}?output_format=mp3_44100_128`,
 		body,
 	);
 	try {
-		if (!response.headers.get('content-type')?.includes('audio/'))
-			throw new Error();
-		writeFileSync(temporary, new Uint8Array(await response.arrayBuffer()));
+		let alignment: CharacterAlignment | null = null;
+		if (timed) {
+			const result = (await response.json()) as {
+				audio_base64: string;
+				alignment: CharacterAlignment | null;
+			};
+			if (typeof result.audio_base64 !== 'string') throw new Error();
+			writeFileSync(
+				temporary,
+				new Uint8Array(Buffer.from(result.audio_base64, 'base64')),
+			);
+			alignment = result.alignment ?? null;
+		} else {
+			if (!response.headers.get('content-type')?.includes('audio/'))
+				throw new Error();
+			writeFileSync(temporary, new Uint8Array(await response.arrayBuffer()));
+		}
 		const info: CachedAudio = {
 			provider: 'elevenlabs',
 			fingerprint,
@@ -161,6 +183,7 @@ const synthesize = async (
 				response.headers.get('request-id') ??
 				response.headers.get('x-request-id'),
 			createdAt: new Date().toISOString(),
+			alignment,
 		};
 		renameSync(temporary, file);
 		writeJson(`${file}.json`, info);
@@ -192,7 +215,7 @@ const main = async () => {
 	});
 	if (values.help) {
 		console.log(
-			'ElevenLabs voiceover: --project nhan-qua|alex [--dry-run | --voices | --models | --sample | --approve-voice | --generate --confirm-spend] [--scene ID] [--revision VERSION]',
+			'ElevenLabs voiceover: --project nhan-qua|alex|tay-son [--dry-run | --voices | --models | --sample --confirm-spend | --approve-voice | --generate --confirm-spend] [--scene ID] [--revision VERSION]',
 		);
 		return;
 	}
@@ -210,8 +233,11 @@ const main = async () => {
 	if (values.scene && !values.generate && !values['dry-run'])
 		throw new Error('--scene requires --generate or --dry-run.');
 	const project = values.project;
-	if (project !== 'nhan-qua' && project !== 'alex')
-		throw new Error('Project must be nhan-qua or alex.');
+	if (project !== 'nhan-qua' && project !== 'alex' && project !== 'tay-son')
+		throw new Error('Project must be nhan-qua, alex or tay-son.');
+	const timedCut = project === 'tay-son' ? taySonStory : null;
+	const timed = timedCut !== null;
+	const fps = timed ? taySonFps : 30;
 	if (!/^[\w-]{1,32}$/.test(values.revision))
 		throw new Error(
 			'Revision must contain 1–32 letters, digits, underscores or hyphens.',
@@ -268,15 +294,17 @@ const main = async () => {
 		);
 		return;
 	}
-	if (!['eleven_v3', 'eleven_flash_v2_5'].includes(model))
+	if (!['eleven_v4', 'eleven_v3', 'eleven_flash_v2_5'].includes(model))
 		throw new Error(
-			'Supported presets: eleven_v3 (expressive) or eleven_flash_v2_5 (economical). Both support Vietnamese; multilingual_v2 does not.',
+			'Supported Vietnamese presets: eleven_v4, eleven_v3 or eleven_flash_v2_5. The multilingual_v2 model does not support Vietnamese.',
 		);
 	const voice = process.env.ELEVENLABS_VOICE_ID?.trim() || '';
 	const settings =
-		model === 'eleven_v3'
-			? {stability: 0.5}
-			: {stability: 0.55, similarity_boost: 0.75, speed: 0.95};
+		model === 'eleven_v4'
+			? {stability: 0.5, similarity_boost: 0.75}
+			: model === 'eleven_v3'
+				? {stability: 0.5}
+				: {stability: 0.55, similarity_boost: 0.75, speed: 0.95};
 	const config = {
 		provider: 'elevenlabs',
 		voice,
@@ -287,13 +315,27 @@ const main = async () => {
 	};
 	const voiceFingerprint = hash(JSON.stringify(config));
 	const sampleBody = {
-		text: sampleText,
+		text:
+			project === 'tay-son'
+				? 'Đèn đỏ. Cả phòng thí nghiệm ngầm chìm trong tiếng còi báo động. Các nhà khoa học chen nhau về phía thang máy. Ở trung tâm cơn hỗn loạn ấy, chỉ có một người đứng yên. Trần Phong.'
+				: sampleText,
 		model_id: model,
 		language_code: 'vi',
 		voice_settings: settings,
 	};
-	const sampleFingerprint = hash(JSON.stringify({config, body: sampleBody}));
-	const approvalFile = path.join(cacheDir, `${voiceFingerprint}.approved.json`);
+	// Audition v4 through the same timing endpoint used for the finished cut.
+	const timedSample = timed && model === 'eleven_v4';
+	const sampleFingerprint = hash(
+		JSON.stringify({
+			config,
+			body: sampleBody,
+			...(timedSample ? {timed: true} : {}),
+		}),
+	);
+	const approvalFile = path.join(
+		cacheDir,
+		`${voiceFingerprint}${timed ? `.${project}` : ''}.approved.json`,
+	);
 	if (values['approve-voice']) {
 		if (!voice || !cached(sampleFingerprint))
 			throw new Error(
@@ -314,34 +356,42 @@ const main = async () => {
 		root,
 		project === 'nhan-qua'
 			? 'packages/example/src/NhanQua/story.json'
-			: 'packages/example/src/Alex/timeline.json',
+			: project === 'alex'
+				? 'packages/example/src/Alex/timeline.json'
+				: 'packages/example/src/TaySon/story.ts',
 	);
-	const rows = JSON.parse(readFileSync(source, 'utf8')) as Record<
-		string,
-		unknown
-	>[];
+	const rows: Record<string, unknown>[] = timedCut
+		? Object.entries(timedCut).map(([kind, {frames, captions}]) => ({
+				kind,
+				duration: frames,
+				text: captions.map(({text}) => text.replaceAll('\n', ' ')).join(' '),
+			}))
+		: JSON.parse(readFileSync(source, 'utf8'));
 	if (!Array.isArray(rows) || rows.length === 0)
 		throw new Error('Scene manifest must be a nonempty array.');
 	let cursor = 0;
-	const scenes: Scene[] = rows.map((row, index) => {
-		const from = row.from ?? row.fromFrame;
+	const scenes: Scene[] = rows.flatMap((row, index) => {
+		const from = timed ? cursor : (row.from ?? row.fromFrame);
 		if (
 			typeof row.text !== 'string' ||
-			!row.text.trim() ||
+			(!timed && !row.text.trim()) ||
 			typeof row.duration !== 'number' ||
 			!Number.isInteger(row.duration) ||
-			row.duration <= 33 ||
+			row.duration <= 1.1 * fps ||
 			from !== cursor
 		)
 			throw new Error(
-				`Invalid or nonconsecutive scene at index ${index}. Expected 30 fps timeline.`,
+				`Invalid or nonconsecutive scene at index ${index}. Expected ${fps} fps timeline.`,
 			);
 		cursor += row.duration;
-		return {
-			id: typeof row.kind === 'string' ? row.kind : String(index),
-			text: row.text,
-			duration: row.duration,
-		};
+		if (!row.text.trim()) return []; // Intentional silence on a chapter card.
+		return [
+			{
+				id: typeof row.kind === 'string' ? row.kind : String(index),
+				text: row.text,
+				duration: row.duration,
+			},
+		];
 	});
 	if (project === 'nhan-qua' && cursor !== 1800)
 		throw new Error('Nhan Qua must remain 1800 frames / 60 seconds.');
@@ -350,13 +400,25 @@ const main = async () => {
 		model_id: model,
 		language_code: 'vi',
 		voice_settings: settings,
-		previous_text: scenes[i - 1]?.text ?? null,
-		next_text: scenes[i + 1]?.text ?? null,
+		...(model === 'eleven_v4' || (timed && model === 'eleven_v3')
+			? {}
+			: {
+					previous_text: scenes[i - 1]?.text ?? null,
+					next_text: scenes[i + 1]?.text ?? null,
+				}),
 	}));
 	const fingerprints = bodies.map((body) =>
-		hash(JSON.stringify({config, body, revision: values.revision})),
+		hash(
+			JSON.stringify({
+				config,
+				body,
+				revision: values.revision,
+				...(timed ? {timed: true} : {}),
+			}),
+		),
 	);
-	const limit = model === 'eleven_v3' ? 5000 : 40000;
+	const limit =
+		model === 'eleven_v4' ? 10_000 : model === 'eleven_v3' ? 5_000 : 40_000;
 	if (scenes.some((scene) => [...scene.text].length > limit))
 		throw new Error(
 			`Scene text exceeds the ${limit}-character limit for ${model}. Split the scene before generation.`,
@@ -368,14 +430,14 @@ const main = async () => {
 		throw new Error('Unknown scene ID. Run --dry-run to list IDs.');
 	if (!values.sample && !values.generate) {
 		console.log(
-			`Dry run: ${project}; ${cursor / 30}s; model=${model}; voice=${voice || '(not configured)'}. No API requests.`,
+			`Dry run: ${project}; ${cursor / fps}s; model=${model}; voice=${voice ? '(configured)' : '(not configured)'}. No API requests.`,
 		);
 		let characters = 0;
 		for (const scene of selected) {
 			const hit = voice && cached(fingerprints[scene.index]);
 			if (!hit) characters += [...scene.text].length;
 			console.log(
-				`${scene.id}: ${[...scene.text].length} text characters; ${scene.duration / 30}s slot; ${hit ? 'cached' : 'needs synthesis'}`,
+				`${scene.id}: ${[...scene.text].length} text characters; ${scene.duration / fps}s slot; ${hit ? 'cached' : 'needs synthesis'}`,
 			);
 		}
 		console.log(
@@ -390,6 +452,10 @@ const main = async () => {
 	const misses = values.sample
 		? !cached(sampleFingerprint)
 		: selected.some((scene) => !cached(fingerprints[scene.index]));
+	if (timed && values.sample && misses && !values['confirm-spend'])
+		throw new Error(
+			'Uncached sample requires --confirm-spend. No request was made.',
+		);
 	if (values.generate && misses) {
 		if (!values['confirm-spend'])
 			throw new Error(
@@ -438,7 +504,12 @@ const main = async () => {
 	}
 	mkdirSync(cacheDir, {recursive: true});
 	if (values.sample) {
-		const info = await synthesize(sampleFingerprint, sampleBody, voice);
+		const info = await synthesize(
+			sampleFingerprint,
+			sampleBody,
+			voice,
+			timedSample,
+		);
 		console.log(
 			`Sample: ${path.join(cacheDir, `${sampleFingerprint}.mp3`)} (${info.durationSeconds.toFixed(1)}s). Listen for warm/deep male delivery and Northern Vietnamese pronunciation. No full film was synthesized.`,
 		);
@@ -449,8 +520,9 @@ const main = async () => {
 			fingerprints[scene.index],
 			bodies[scene.index],
 			voice,
+			timed,
 		);
-		fittedSpeed(scene, info, fingerprints[scene.index]);
+		if (!timed) fittedSpeed(scene, info, fingerprints[scene.index], fps);
 		console.log(
 			`${scene.id}: raw audio ready (${info.durationSeconds.toFixed(2)}s).`,
 		);
@@ -463,11 +535,27 @@ const main = async () => {
 	}
 	// All clips must fit before publishing any prepared files. Never truncate speech.
 	const audio = fingerprints.map((fingerprint) => cached(fingerprint)!);
+	const timing = timedCut
+		? taySonTiming(
+				timedCut,
+				scenes.map((scene, i) => ({
+					id: scene.id,
+					durationSeconds: audio[i].durationSeconds,
+					alignment: audio[i].alignment,
+				})),
+			)
+		: null;
 	const speeds = audio.map((info, i) =>
-		fittedSpeed(scenes[i], info, fingerprints[i]),
+		timing ? 1 : fittedSpeed(scenes[i], info, fingerprints[i], fps),
 	);
 	const releaseFingerprint = hash(
-		JSON.stringify({config, fingerprints, scenes, processingVersion: 2}),
+		JSON.stringify({
+			config,
+			fingerprints,
+			scenes,
+			processingVersion: timed ? 3 : 2,
+			...(timing ? {timing} : {}),
+		}),
 	);
 	const outputDir = path.join(
 		root,
@@ -480,6 +568,11 @@ const main = async () => {
 	mkdirSync(outputDir, {recursive: true});
 	const prepared = [];
 	for (let i = 0; i < scenes.length; i++) {
+		const slot = timing?.scenes[i];
+		const durationFrames = slot?.durationFrames ?? scenes[i].duration;
+		const filter = slot
+			? `loudnorm=I=-16:TP=-2:LRA=11,aresample=44100,adelay=${slot.leadMs}:all=1`
+			: `atempo=${speeds[i]},adelay=450:all=1,aresample=44100`;
 		const destination = path.join(outputDir, `voice-${i}.mp3`);
 		const temporary = `${destination}.${randomUUID()}.tmp.mp3`;
 		try {
@@ -492,7 +585,7 @@ const main = async () => {
 					'-i',
 					path.join(cacheDir, `${fingerprints[i]}.mp3`),
 					'-af',
-					`atempo=${speeds[i]},adelay=450:all=1,aresample=44100,apad,atrim=end_sample=${Math.round((scenes[i].duration / 30) * 44100)},asetpts=N/SR/TB`,
+					`${filter},apad,atrim=end_sample=${Math.round((durationFrames / fps) * 44100)},asetpts=N/SR/TB`,
 					'-c:a',
 					'libmp3lame',
 					'-b:a',
@@ -501,7 +594,7 @@ const main = async () => {
 				],
 				{stdio: ['ignore', 'pipe', 'pipe']},
 			);
-			if (Math.abs(probe(temporary) - scenes[i].duration / 30) > 0.05)
+			if (Math.abs(probe(temporary) - durationFrames / fps) > 0.05)
 				throw new Error(
 					`Prepared audio duration mismatch for scene ${scenes[i].id}. Release not published.`,
 				);
@@ -511,10 +604,17 @@ const main = async () => {
 		}
 		prepared.push({
 			id: scenes[i].id,
+			...(slot
+				? {
+						fromFrame: slot.fromFrame,
+						captions: slot.captions,
+						timedBy: slot.timedBy,
+					}
+				: {}),
 			fingerprint: fingerprints[i],
 			file: path.basename(destination),
 			audioSha256: hash(readFileSync(destination)),
-			durationFrames: scenes[i].duration,
+			durationFrames,
 			rawDurationSeconds: audio[i].durationSeconds,
 			speed: speeds[i],
 			requestId: audio[i].requestId,
@@ -527,8 +627,8 @@ const main = async () => {
 		config,
 		releaseFingerprint,
 		outputDir,
-		fps: 30,
-		durationFrames: cursor,
+		fps,
+		durationFrames: timing?.durationFrames ?? cursor,
 		complete: true,
 		scenes: prepared,
 	});

@@ -1,0 +1,4 @@
+schema_version: '1.1'
+name: plan-new-horror-episode
+expected_outcome: |
+  Kế hoạch sản xuất đầy đủ: thư mục tập với entry 1024×576 @ 24 (và cách giao 1080p), story.ts làm nguồn duy nhất, bảng phân cảnh, quyết định tái dùng dựa trên component thật (phụ đề dùng StoryCaptionTrack, ngọn đèn dùng LanternGlow), kế hoạch kiểm tra cụ thể, và nêu các thay đổi nhiều project cần duyệt.

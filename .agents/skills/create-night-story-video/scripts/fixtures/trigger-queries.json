@@ -1,0 +1,82 @@
+[
+	{
+		"query": "Dựng tập ma 2D Ngọn đèn thứ ba từ đoạn thoại tôi vừa gửi, theo nhịp của Dư một đốt xương. Chưa tạo giọng hay xuất MP4.",
+		"should_trigger": true
+	},
+	{
+		"query": "Chương 2 Tây Sơn về lúc về làng Kiên Mỹ. Làm bảng phân cảnh và giữ hình Hồ Thơm như chương 1; tìm lại cảnh rừng/nhà sàn trước khi vẽ.",
+		"should_trigger": true
+	},
+	{
+		"query": "Mình muốn dựng 30 giây đầu của truyện bà cụ ở bến đò bằng các lớp hoạt hình chỉnh được, có giọng Bắc và phụ đề hai dòng. Chỉ làm animatic trước.",
+		"should_trigger": true
+	},
+	{
+		"query": "Phim kể chuyện 2D của mình lên YouTube bản 1080p mà thẻ tựa đè lên ngọn đèn. Xem lại bố cục hai khung và đề xuất cách sửa, không xuất phim.",
+		"should_trigger": true
+	},
+	{
+		"query": "Có cách nào cho ông Sáu giơ đèn ngang ngực trong cảnh cận mà không phải vẽ lại nhân vật đang có của tập ma này không?",
+		"should_trigger": true
+	},
+	{
+		"query": "Đây là bản kể mới của tập minh họa trong DenDau; đoạn đèn tắt bị trễ hai nhịp. Giúp mình căn hành động và phụ đề theo mốc câu mới, giữ nguyên dáng nhân vật.",
+		"should_trigger": true
+	},
+	{
+		"query": "turn chapter three of this Vietnamese ghost series into an editable illustrated story episode; reuse the existing SVG actors and leave Studio timing adjustable",
+		"should_trigger": true
+	},
+	{
+		"query": "Video kể chuyện đêm khuya bản nháp của mình đang chuyển sáng tối quá gắt và phụ đề che manh mối. Rà theo phong cách Dư một đốt xương giúp mình.",
+		"should_trigger": true
+	},
+	{
+		"query": "sắp đăng một tập lịch sử giả tưởng 2D lên kênh đã bật kiếm tiền; cảnh thú dữ và câu kể về máu có bị vàng quảng cáo ko? check giúp hồ sơ phát hành, thumbnail nên lấy khung nào, có phải tick công bố AI vì giọng elevenlabs ko",
+		"should_trigger": true
+	},
+	{
+		"query": "Tạo storyboard cho đoạn truyện ma 40 giây: tiếng gõ cửa trước rồi mới lộ bóng người. Gợi ý góc máy, foley, nền và component trong packages/example.",
+		"should_trigger": true
+	},
+	{
+		"query": "Chạy lại prepare.py của Dư một đốt xương trên MP4 gốc để tách đúng plate và PNG phụ đề như lần trước, không dựng tập mới.",
+		"should_trigger": false
+	},
+	{
+		"query": "Đổi phụ đề phỏng vấn từ VTT sang SRT, mỗi câu giữ nguyên mốc. Không cần dựng hay chỉnh video.",
+		"should_trigger": false
+	},
+	{
+		"query": "Kênh vlog nấu ăn của mình vừa bị YouTube tắt kiếm tiền vì 'nội dung lặp lại'. Viết giúp đơn kháng nghị bằng tiếng Anh, giải thích mỗi video là một món khác nhau.",
+		"should_trigger": false
+	},
+	{
+		"query": "Tìm lỗi trong renderStill khiến ảnh 1080p bị crop ở mọi composition sau khi nâng Chromium. Tôi đang sửa packages/renderer, không phải một tập phim.",
+		"should_trigger": false
+	},
+	{
+		"query": "Viết truyện ma ngắn 900 từ để đăng blog. Chỉ cần văn bản, không phân cảnh, phụ đề hay hình.",
+		"should_trigger": false
+	},
+	{
+		"query": "Giải thích vì sao bộ đếm 28 thành 29 trong clip Dư một đốt xương gây hồi hộp. Tôi chỉ cần nhận xét đoạn phim, chưa muốn dựng lại hay làm tập khác.",
+		"should_trigger": false
+	},
+	{
+		"query": "Tôi có MP3 phỏng vấn cũ, cần chuẩn hóa âm lượng và bỏ tiếng ù để đăng podcast; không chỉnh ảnh hay timeline phim.",
+		"should_trigger": false
+	},
+	{
+		"query": "Chỉ cho mình tính scale để export composition demo 1280x720 ra 1080p bằng CLI; không phải phim kể chuyện và không cần đọc mã repo.",
+		"should_trigger": false
+	},
+	{
+		"query": "Tạo poster tĩnh cho kênh Truyện Ma Đêm Khuya, chữ và hình duy nhất một trang. Không cần video.",
+		"should_trigger": false
+	},
+	{
+		"query": "Thêm một lựa chọn caption style trong Studio để mọi composition đều dùng được, bao gồm demo karaoke; tôi cần sửa tính năng chung của Studio.",
+		"should_trigger": false
+	}
+]

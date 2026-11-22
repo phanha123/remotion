@@ -13,8 +13,8 @@ the Python wrappers invoke Bun with the repository root as working directory.
 
 - `ELEVENLABS_API_KEY`: secret, only read by the local generator.
 - `ELEVENLABS_VOICE_ID`: a voice accessible to your account; not a voice name.
-- `ELEVENLABS_MODEL_ID`: `eleven_v3` (default, expressive), or
-  `eleven_flash_v2_5` (economical). Both support Vietnamese.
+- `ELEVENLABS_MODEL_ID`: `eleven_v4`, `eleven_v3` (default if unset), or
+  `eleven_flash_v2_5` (economical). All three support Vietnamese.
 
 Do **not** use `eleven_multilingual_v2` for Vietnamese. The runtime checks that
 the selected model supports Vietnamese and that the voice is accessible before
@@ -47,6 +47,10 @@ current allowance and configure spending limits there where available.
 
 `--sample` is an explicit **paid** request if not cached. It creates one short
 sample (roughly 10–20 seconds, depending on delivery), not a complete movie.
+For **Tay Son**, use `--project tay-son --dry-run` with `elevenlabs.ts` first.
+Its chapter-specific sample requires `--project tay-son --sample --confirm-spend`
+when not cached. Use the same project flag for `--approve-voice`; approval
+of another film's sample does not approve this one.
 Listen to the MP3 path it prints. Check Northern pronunciation, warmth, clarity
 and pacing. Only **after the user approves what they hear**, run:
 
@@ -56,9 +60,11 @@ bun packages/example/scripts/voiceover/elevenlabs.ts --approve-voice
 
 Approval is local and bound to that voice/model/preset and verified sample.
 Changing these requires another audition and approval. Approval is not an
-automatic accent classifier. The default v3 preset uses stability 0.5; Flash
-uses stability 0.55, similarity 0.75 and speed 0.95. Preset changes invalidate
-cache and approval. Output is `mp3_44100_128`, not a higher-tier output format.
+automatic accent classifier. The v4 preset uses stability 0.5 and similarity
+0.75; Tay Son auditions it through the same timing endpoint as the final cut.
+The v3 preset uses stability 0.5; Flash uses stability 0.55, similarity 0.75
+and speed 0.95. Preset changes invalidate cache and approval. Output is
+`mp3_44100_128`, not a higher-tier output format.
 
 ## 3. Generate a release
 
@@ -75,6 +81,12 @@ truncated or excessively sped up. Their raw audio remains cached; shorten the
 specific narration or deliberately revise scene/action timing before retrying.
 Alex's animated sequences now read `timeline.json`, matching the illustrated
 version. No regeneration rewrites its timeline behind your back.
+Tay Son reads `TaySon/story.ts` and keeps the 24 fps performance at its recorded
+speed. Generation requests audio and timing together; the prepared manifest
+contains adjusted scene slots, `fromFrame` and caption timings. Title cards stay
+unnarrated. After generating, run `publish-tay-son.ts` with the exact manifest
+path to load the narration in its Studio composition. This local step does not
+call the API. See the [chapter README](../../src/TaySon/README.md).
 
 Raw cache is shared under `out/voiceover/elevenlabs/`. Fingerprints include text,
 voice, model, language, settings, format, previous/next text and revision. Checksums

@@ -1,0 +1,4 @@
+schema_version: '1.1'
+name: youtube-release-review
+expected_outcome: |
+  Báo cáo rà chính sách theo các mốc giả lập trong prompt: chọn "Không dành cho trẻ em" có lý do; giải thích công bố AI theo tiêu chí "trông như thật" (hoạt hình phi hiện thực, giọng TTS không giả người thật); chỉ ra mốc thú dữ và lời kể về máu cùng cách giảm rủi ro không đồ họa; chọn khung thumbnail không bạo lực được nêu trong prompt; nhắc nhãn lịch sử giả tưởng và nguồn giọng/nhạc/font; soạn hồ sơ đúng mẫu và đề xuất check-release; không hứa chắc được kiếm tiền; không sửa mã, không render, không tải lên.

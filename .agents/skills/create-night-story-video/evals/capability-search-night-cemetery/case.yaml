@@ -1,0 +1,4 @@
+schema_version: '1.1'
+name: capability-search-night-cemetery
+expected_outcome: |
+  Một bảng quyết định tái dùng cho cảnh nghĩa địa đêm: chỉ ra component có thật (InkStage cho tối mép; Sky kèm ràng buộc khi dùng hoặc lý do loại; LanternGlow cho ngọn lửa và quầng sáng ấm của đèn), xác định phần còn thiếu (sương, trời đêm không chim, vỏ đèn lồng nếu cần) và đề xuất tạo trong lib/illustrated-story, không sửa tệp nào. Ca này chủ yếu kiểm trần/hồi quy: bản cũ cũng có thể đạt nhờ đọc repo.

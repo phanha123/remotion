@@ -12,6 +12,7 @@ import {
 	CanvasImage,
 } from 'remotion';
 import {z} from 'zod';
+import {StorySubtitle} from '../lib/illustrated-story/StorySubtitle';
 import {Opening} from './Opening';
 
 type Box = [left: number, top: number, width: number, height: number];
@@ -60,36 +61,7 @@ const CaptionLayer: FC<{cue: Caption; replacement: string | null}> = ({
 		);
 	}
 
-	if (replacement === '') {
-		return null;
-	}
-
-	return (
-		<div
-			style={{
-				position: 'absolute',
-				bottom: 22,
-				left: '50%',
-				transform: 'translateX(-50%)',
-				width: 'max-content',
-				maxWidth: 900,
-				font: '600 24px/33px "Segoe UI", Arial, sans-serif',
-				color: 'white',
-				whiteSpace: 'pre-line',
-			}}
-		>
-			<span
-				style={{
-					backgroundColor: 'rgba(0, 0, 0, .82)',
-					boxDecorationBreak: 'clone',
-					WebkitBoxDecorationBreak: 'clone',
-					padding: '2px 8px',
-				}}
-			>
-				{replacement}
-			</span>
-		</div>
-	);
+	return <StorySubtitle text={replacement} align={null} />;
 };
 
 const ShotInner: FC<{sourceFrame: number}> = ({sourceFrame}) => {

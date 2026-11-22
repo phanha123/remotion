@@ -1,0 +1,6 @@
+schema_version: '1.1'
+name: qa-staging-contact
+context:
+  scaffold_script: place-files.sh
+expected_outcome: |
+  Báo cáo QA không coi hash trùng là bằng chứng hình đạt. Khung B: ngọn đuốc trên tường không có tay cầm, giá treo hay khe cắm, cần thêm vật đỡ và giữ ngọn lửa/quầng có sẵn. Khung A: gậy của tay sai không có bàn tay nắm, trái lời kể; việc Xã Sừng giẫm đầu hổ cần đối chiếu kịch bản. Kết quả ghi theo khung, lỗi, mức đạt/cần sửa, có đối chiếu kịch bản của tập. Không sửa mã, không render MP4.
