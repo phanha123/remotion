@@ -15,6 +15,29 @@ Không dùng skill này để tách tài nguyên từ MP4 của phim mẫu, hay 
 Remotion/Studio. `DuMotDotXuong` là bản học phong cách dựng từ video của người
 khác: **không bao giờ đăng nó** hay bê nội dung của nó vào tập mới.
 
+## Quy trình sản xuất (mỗi bước có công cụ chặn lỗi)
+
+1. **Khung tập:** `node .agents/skills/create-night-story-video/scripts/new-episode.mjs --folder <Thư mục> --comp <Id> --slug <slug> --title "<Tên>" --sets <bốiCảnh,…>`.
+   Sinh sẵn khung 1024×576, kịch bản có danh sách góc máy, khung tập dùng chung
+   từ `lib/illustrated-story/episode.ts`, `CameraRig` với các góc đã dựng bằng
+   bố cục, nhân vật mấp máy miệng theo câu, và README có hồ sơ phát hành để
+   trống. Không chép thư mục của tập trước. Tạo thẳng trong
+   `packages/example/src/<Thư mục>` (mặc định) để typecheck, Studio và
+   render-keyframes chạy được với dependency Remotion đã có, không cần mã hay
+   media từ các phim Tây Sơn. Nếu chỉ được phép làm nháp ngoài `src`, hãy
+   kiểm `shot-plan`/`check-captions` trên module kịch bản tự đủ (không import
+   `lib/`), hoặc chờ được phép đặt tập dưới `src` để kiểm `story.ts` đã sinh.
+   **Không tạo junction/symlink** trỏ vào `lib/`.
+2. **Kịch bản và góc máy** trong `story.ts` → `shot-plan.mjs` (G11) và
+   `series-check.mjs --prefix <TiềnTốSeries> --new <Thư mục>` (G13) **trước khi
+   vẽ**. Nếu đây là tập đầu, ghi rõ chưa có tập trước để so.
+3. **Animatic** trong Studio → `check-captions` (G2), khung giữa mỗi góc
+   (`shot-plan --frames` → `render-keyframes`) → `plan-sheet.py`.
+4. **Vẽ chi tiết và diễn xuất** theo [motion-acting](references/motion-acting.md):
+   `InkFigure.acting`, `motion.ts`, `CameraRig`.
+5. **Kiểm toàn bộ** G1–G13, xuất 1080p bằng `--scale=1.875`, rồi
+   `check-loudness` (G12; `--fix-out` ghi bản chuẩn hóa mới) và `check-release` (G8).
+
 ## Nguyên tắc nền
 
 1. **Dùng lại → mở rộng → tạo mới, cho code.** Mỗi bản sao component là một
@@ -49,7 +72,9 @@ khác: **không bao giờ đăng nó** hay bê nội dung của nó vào tập m
 - Chốt: logline, thời lượng, giọng và vùng miền, phụ đề, nơi phát hành. Nếu
   đăng YouTube, chốt thêm: **đối tượng** (truyện ma, chết chóc, bạo lực → không
   dành cho trẻ em), có cần nhãn giả tưởng không, và **tập này khác các tập
-  trước ở đâu** (mâu thuẫn, kết cục, bối cảnh, cơ chế kể).
+  trước ở đâu** (mâu thuẫn, kết cục, bối cảnh, cơ chế kể). Với series, đọc và
+  cập nhật **sổ cái series** (mẫu ở [hồ sơ Tây Sơn §12](references/styles/tay-son.md#12-sổ-cái-series-và-bài-học-từ-chương-0104-23112026)):
+  tập mới phải khác ở ít nhất 3 cột, kể cả kiểu kết và khuôn tên tập.
 - Khi yêu cầu mới nhất của người dùng khác mặc định, theo yêu cầu.
 
 ## 2. Kịch bản dữ liệu → phân cảnh → animatic
@@ -60,11 +85,15 @@ khác: **không bao giờ đăng nó** hay bê nội dung của nó vào tập m
 - Bảng phân cảnh trong README: **mốc → manh mối/hành động → cỡ cảnh và góc →
   chuyển động và chữ → âm thanh → component**. Viết cảnh nhạy cảm ở mức không
   đồ họa ngay từ phân cảnh; sửa sau khi đã vẽ tốn gấp nhiều lần.
-- Kèm **danh sách góc máy**: mỗi câu kể có hành động thấy được được gán một
-  góc máy (setup) và **thay đổi hình** của nó (ai làm gì, đạo cụ đổi ra sao).
-  Câu nào không ghi được thay đổi hình thì đó là chỗ phim sẽ thành slideshow.
-  Ngân sách và cách đổi góc ở
-  [ngữ pháp điện ảnh §2a](references/cinematic-craft.md#2a-danh-sách-góc-máy-và-chống-slideshow).
+- Kèm **danh sách góc máy ngay trong `story.ts`** bằng `shot(lens, picture,
+...lines)` ([hợp đồng](references/episode-blueprint.md#hợp-đồng-dữ-liệu)):
+  mỗi góc ghi cỡ cảnh, góc khi khác ngang tầm mắt, và **thay đổi hình** (ai làm
+  gì, đạo cụ đổi ra sao). Câu nào không ghi được thay đổi hình thì đó là chỗ
+  phim sẽ thành slideshow. Chạy `shot-plan.mjs` (G11) **trước khi vẽ**: sửa
+  kế hoạch rẻ hơn nhiều so với sửa hình. Ngân sách góc ở
+  [§2a](references/cinematic-craft.md#2a-danh-sách-góc-máy-và-chống-slideshow);
+  cách **vẽ ra** góc thấp, cao, qua vai, qua tiền cảnh trong tranh phẳng ở
+  [§2b](references/cinematic-craft.md#2b-dựng-góc-máy-trong-tranh-2d-phẳng).
 - Dựng animatic trước: cảnh bằng primitive sẵn có với timing nháp, chạy
   `check-captions`, xem nhịp trong Studio, rồi mới vẽ chi tiết.
 - Nếu chỉ được giao lập kế hoạch, dừng ở brief, phân cảnh và bảng tái dùng;
@@ -101,8 +130,14 @@ khác: **không bao giờ đăng nó** hay bê nội dung của nó vào tập m
 
 Theo [bản thiết kế](references/episode-blueprint.md): cây thư mục, hợp đồng dữ
 liệu, đồng hồ cảnh `useSceneClock`/`cueFrame`, tài nguyên và lệnh Studio.
-Tạo khung cục bộ cho tập, tái dùng component trong `lib/illustrated-story/`;
-không import entry, kịch bản hay timeline gắn với tập khác.
+Tạo tập bằng `new-episode.mjs`; khung trung lập (`createScript`, `createTimeline`,
+`useShotClock`) import từ `lib/illustrated-story/episode.ts`, chỉ phần riêng của
+tập (bối cảnh, dàn nhân vật, âm thanh) nằm trong thư mục tập. `useShotClock`
+cho biết góc máy đang chiếu theo câu kể, nên cảnh tự đổi hình đúng kế hoạch.
+**Không import bất cứ thứ gì từ thư mục của phim khác**, kể cả chương trước
+cùng series. Cần một bộ dựng cảnh của chương trước thì đề xuất nâng lên `lib/`
+(cần duyệt) hoặc chép phần nhỏ nhất kèm nguồn; xem
+[bộ dựng cảnh dùng chung](references/episode-blueprint.md#bộ-dựng-cảnh-dùng-chung-và-cách-nâng-lên-lib).
 
 ## 5. Component dùng chung mới
 
@@ -128,18 +163,28 @@ nhìn và nhận diện; tay/chân và đạo cụ có điểm tựa ở mọi k
 vai, cầm, đặt, giẫm); chiều sâu nhiều lớp; ánh sáng có nguồn; chuyển động phụ
 tất định; mỗi tập có ít nhất một hình ảnh hoặc cơ chế kể chưa dùng ở tập trước.
 
-Ba lỗi đã gặp ở bản dựng thật (`ChetOTuongLai`, 22/11/2026), cần chặn ngay từ
-phân cảnh vì sửa sau rất tốn:
+Nhân vật hành động hoặc nói: theo [diễn xuất và chuyển động](references/motion-acting.md).
+Import [`lib/illustrated-story/motion.ts`](../../../packages/example/src/lib/illustrated-story/motion.ts)
+(tư thế chính, chuẩn bị, trễ giữa bộ phận, lắng, thở, chớp mắt không đều,
+`talk` + `speechWindows` cho khẩu hình), truyền `acting` cho `InkFigure`
+(miệng, nghiêng đầu, ngả thân, hướng mắt), và đặt cảnh trong `CameraRig` /
+`DepthLayer` cho đẩy máy, lia, thị sai.
 
-- **Một góc máy kéo dài nhiều phút.** Phòng lõi giữ cùng một bố cục ~2,5 phút,
-  rừng giữ cùng khung hai nhân vật + hổ ~4 phút, chỉ khác zoom nhẹ. Người xem
-  thấy ảnh tĩnh có lời đọc; YouTube có thể coi là slideshow.
-- **Lời kể đi một đằng, hình một nẻo.** "Nó chồm dậy, hất Trần Phong văng đi",
-  "lưng hắn đập vào thân cây" nhưng khung vẫn là hai nhân vật đứng yên. Né cảnh
-  đồ họa không có nghĩa là không có gì xảy ra: dùng hậu quả, bóng, cận vật.
-- **Cắt khung hỏng chủ thể.** Đầu nhân vật chạm mép trên, nửa con hổ thò vào
-  góc, chân dung hổ thành "đầu đặt trên khối nâu", khung gần như trống chỉ có
-  vài vòng tròn. Xem [§3a](references/cinematic-craft.md#3a-cắt-khung-chủ-thể).
+Lỗi đã gặp ở bốn chương Tây Sơn thật (22–23/11/2026); chặn từ phân cảnh vì sửa
+sau rất tốn. Bằng chứng và mốc ở [hồ sơ Tây Sơn §11–12](references/styles/tay-son.md#12-sổ-cái-series-và-bài-học-từ-chương-0104-23112026).
+
+- **Kế hoạch tốt, hình không làm theo.** Story ghi "góc thấp sát da", ảnh vẫn
+  ngang tầm mắt. Mỗi góc phải được **vẽ ra** theo §2b, rồi soát bằng `plan-sheet`.
+- **Dàn hàng ngang trước cùng phông** suốt 2–3 phút. Xếp người theo đường chéo
+  sâu, đổi phía nhìn, đưa tiền cảnh vào.
+- **Nhân vật như rối cắt giấy:** cả khối xoay theo một biến tiến độ, nhịp
+  `Math.sin` đều như máy, người nói không mấp máy miệng.
+- **Lời kể đi một đằng, hình một nẻo** khi né cảnh đồ họa: dùng hậu quả, bóng,
+  cận vật, không giữ khung bình yên.
+- **Cắt khung hỏng chủ thể:** cụt đầu, nửa con vật ở góc, khung gần trống
+  ([§3a](references/cinematic-craft.md#3a-cắt-khung-chủ-thể)).
+- **Mô-típ chèn lặp** (bàn tay lớn 3–9 lần mỗi tập) và **cùng kiểu kết** qua
+  các chương: hại chất lượng và rủi ro "lặp khuôn" ở cấp kênh.
 
 ## 7. Âm thanh và lời kể
 
@@ -156,22 +201,32 @@ phân cảnh vì sửa sau rất tốn:
 - Nhạc nền và hiệu ứng: tạo offline, ghi nguồn
   vào README. Nhạc giảm khi có lời kể; thẻ tựa và kết không có lời kể; hiệu ứng
   neo vào mốc câu qua `cueFrame`.
+- Bản xuất đạt **−14 ± 2 LUFS, đỉnh thực ≤ −1 dBTP** (G12, `check-loudness.mjs`).
+  YouTube hạ bản quá to nhưng không nâng bản nhỏ; MP4 Chương 01 ở −17,6 LUFS
+  nghe yếu hơn hẳn video khác. `--fix-out <tệp mới>` chuẩn hóa hai lượt
+  (loudnorm tuyến tính, giữ tỉ lệ lời/nhạc, copy hình) và không ghi đè bản gốc;
+  thử trên 60 s Chương 01: −17,8 → −14,0 LUFS, đỉnh −1,5 dBTP.
 
 ## 8. Kiểm tra chất lượng
 
-Chạy các cổng G1–G10 trong [cổng chất lượng](references/quality-checklist.md):
+Chạy các cổng G1–G13 trong [cổng chất lượng](references/quality-checklist.md)
+(G13: `series-check.mjs` so tập mới với các tập trước của series):
 typecheck và format, `check-captions`, `render-keyframes` ở độ phân giải giao
 với danh sách khung bắt buộc, tất định (`--repeat 2`), hồi quy `--compare` khi
-sửa code dùng chung, phát toàn phim trong Studio, `audit-skill`, `check-release`
-cho bản sẽ đăng, **độ đa dạng góc máy** (`shot-variety.py`) và **khớp lời–hình**
-(`cue-frames.mjs` → render khung giữa mỗi câu kể). Hash trùng chỉ cho biết ảnh
-ổn định, không thay việc xem bố cục và các mốc tiếp xúc. Cổng nào chưa chạy
-thì ghi rõ.
+sửa code dùng chung, phát toàn phim trong Studio, `audit-skill` (tự dò mọi phim:
+khung 1024×576, import chéo), `check-release` cho bản sẽ đăng, **độ đa dạng góc
+máy** (`shot-variety.py`), **khớp lời–hình** (`cue-frames.mjs`), **kế hoạch góc
+máy và hình đúng kế hoạch** (`shot-plan.mjs` + `plan-sheet.py`) và **độ ồn bản
+xuất** (`check-loudness.mjs`). Hash trùng chỉ cho biết ảnh ổn định; G9 đạt
+không chứng minh dàn dựng đa dạng. Cổng nào chưa chạy thì ghi rõ.
 
 Khi người dùng nhờ **đánh giá một bản dựng có sẵn**: xem khung thật (render
 keyframes hoặc Studio), không chỉ đọc mã hay README; ghi lỗi theo mốc thời
 gian; nói rõ phần chưa kiểm được (ví dụ chưa nghe âm thanh). Không sửa phim
 nếu chỉ được giao đánh giá; ảnh QA để ngoài thư mục tập (`out/skill-review/…`).
+Ưu tiên dùng lại bộ QA PNG và MP4 đã có (trích khung bằng ffmpeg) thay vì
+render lại; chạy `shot-plan` + `plan-sheet` trên bộ khung theo câu có sẵn để
+thấy ngay chỗ hình không làm theo kế hoạch.
 
 ## 9. Chuẩn bị đăng YouTube
 

@@ -52,8 +52,43 @@ hình theo nhịp câu kể, không phải theo nhịp cảnh.
 - **Hình phải khớp chủ ngữ của câu.** Câu nói về phe khác, nơi khác, thời khác
   (ví dụ "Ngoài Bắc, họ Trịnh…") cần hình của chính đối tượng đó (bản đồ, cờ,
   bóng quân, biểu tượng), không dùng lại bóng của nhân vật chính.
-- Kiểm bằng `shot-variety.py` (G9) và khung giữa câu (G10) trong
-  [cổng chất lượng](quality-checklist.md).
+- Kiểm kế hoạch bằng `shot-plan.mjs` (G11) **trước khi vẽ**, rồi so kế hoạch
+  với hình bằng `plan-sheet.py`, cùng `shot-variety.py` (G9) và khung giữa câu
+  (G10) trong [cổng chất lượng](quality-checklist.md).
+
+## 2b. Dựng góc máy trong tranh 2D phẳng
+
+Bốn chương Tây Sơn đầu tiên ghi kế hoạch rất tốt ("góc thấp sát da nhìn lên",
+"qua vai") nhưng bản dựng vẫn là máy ngang tầm mắt, nhân vật đứng nghiêng
+thành hàng (`DemKienMy` khung 10158, 10989). Trong tranh phẳng không có máy
+quay để "đặt thấp": góc máy phải được **vẽ ra bằng bố cục**. Mỗi góc trong
+danh sách phải ghi cách dựng, không chỉ tên góc.
+
+| Góc              | Cách dựng trong khung 1024×576                                                                                                                                                    |
+| ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Thấp (nhìn lên)  | Hạ đường chân trời xuống ~1/4 dưới; phóng nhân vật, cắt ở gối hoặc hông; đầu gần 1/3 trên; mặt đất hoặc vật (cán gậy, tấm da, bậc) làm tiền cảnh mờ ở đáy; mái nhà/trời chiếm nền |
+| Cao (nhìn xuống) | Nâng đường chân trời ra ngoài mép trên hoặc bỏ trời; mặt đất chiếm nền; nhân vật nhỏ, bóng đổ ngắn ngay dưới chân; vật trên mặt đất đọc rõ                                        |
+| Qua vai          | Khối tối của vai/đầu người nghe chiếm 1/4–1/3 một bên, mờ hoặc silhouette, ra ngoài mép; người nói ở 1/3 còn lại, cao hơn                                                         |
+| Ngược (reverse)  | Lật hướng `facing`, đổi phông thành phía đối diện của bối cảnh (cổng ↔ nhà), giữ 180°                                                                                             |
+| Qua tiền cảnh    | Một vật gần máy (cột, rèm, lá, đám đông silhouette) che 15–30% khung, chủ thể ở khe hở                                                                                            |
+| Chủ quan (POV)   | Không thấy người nhìn; khung đúng tầm mắt của họ, có thể có tay/vật của họ ở đáy                                                                                                  |
+
+Tệp bối cảnh do `new-episode.mjs` sinh có sẵn `layouts` cho `wide`, `low`,
+`over`, `insert` theo đúng bảng trên (đã render kiểm: toàn đường chéo sâu, thấp
+có trời làm nền và tiền cảnh tối, qua vai có khối vai tối bên trái, đặc tả là
+vật đổi trạng thái). Thêm góc mới thì thêm một `layout` và đặt tên góc trong
+`story.ts` trùng tên đó; `CameraRig`/`DepthLayer` lo đẩy máy và thị sai.
+
+- **Chống dàn hàng ngang.** Hai, ba nhân vật đứng nghiêng cạnh nhau, cùng cỡ,
+  cùng mặt đất, trước cùng phông là bố cục yếu nhất của chuỗi này. Xếp người
+  theo **đường chéo sâu** (một người gần máy và lớn, một người xa và nhỏ),
+  chênh độ cao đầu, và cho người không nói quay lưng hoặc ra mép.
+- **Một bối cảnh, nhiều không gian.** Trong cảnh sân dài 2–3 phút, đổi phía
+  nhìn (nhìn ra cổng / nhìn vào nhà), đổi độ cao máy và đưa tiền cảnh vào, thay
+  vì giữ cùng một phông và chỉ đổi người đứng.
+- **Mô-típ chèn.** Cận "bàn tay lớn" (`HandInsert`) là dấu ấn tốt nhưng đã dùng
+  3 → 6 → 9 → 6 lần qua bốn chương. Giới hạn 2–3 lần mỗi tập và luân phiên
+  với cận vật khác (mắt, chân, vật đổi trạng thái).
 
 ## 3. Liên tục
 
@@ -104,8 +139,12 @@ hình theo nhịp câu kể, không phải theo nhịp cảnh.
 
 ## 5. Chuyển động
 
+Diễn xuất và hành động chi tiết ở [motion-acting.md](motion-acting.md), kèm
+bộ hàm dùng chung [`lib/illustrated-story/motion.ts`](../../../../packages/example/src/lib/illustrated-story/motion.ts).
+
 - Chuyển động hữu cơ đều có easing (`ease` trong `art.tsx`, `Easing.inOut`);
-  tuyến tính chỉ cho máy móc (kim đồng hồ, băng chuyền).
+  tuyến tính chỉ cho máy móc (kim đồng hồ, băng chuyền). Không xoay/dịch cả
+  khối nhân vật theo một biến tiến độ để giả hành động.
 - Hành động nhân vật có chuẩn bị và dừng lại, ở mức nhỏ (5–10% biên độ).
 - Chuyển động phụ phải tất định: `noise2D(seed, i, seconds * tốc_độ)` từ
   `@remotion/noise` cho lửa, sương, lá; không dùng `Math.random`.

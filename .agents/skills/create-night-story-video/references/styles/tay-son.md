@@ -20,14 +20,14 @@ giữ nhận diện nhân vật và phong cách thẻ tựa giữa các chương
 
 ## 3. Hình
 
-| Token / nguồn              | Mã                              | Vai trò                            |
-| -------------------------- | ------------------------------- | ---------------------------------- |
-| `ivory`                    | `#f0dfb5`                       | Chữ tựa, nhãn                      |
-| `copper`                   | `#cb9b5d`                       | Viền nhãn địa điểm, kicker thẻ tựa |
-| `corePalette`              | `#63d6ca`, `#71b8b1`, `#ecfff1` | Lõi năng lượng, tín hiệu giả tưởng |
-| Phòng lõi                  | đỏ gạch, xanh lạnh              | Bối cảnh tương lai                 |
-| Rừng                       | xanh rêu, vệt nắng vàng         | Nền rừng và tiền cảnh              |
-| Kiên Mỹ                    | đất đỏ, hồng tro                | Triền đồi, làng xa                  |
+| Token / nguồn | Mã                              | Vai trò                            |
+| ------------- | ------------------------------- | ---------------------------------- |
+| `ivory`       | `#f0dfb5`                       | Chữ tựa, nhãn                      |
+| `copper`      | `#cb9b5d`                       | Viền nhãn địa điểm, kicker thẻ tựa |
+| `corePalette` | `#63d6ca`, `#71b8b1`, `#ecfff1` | Lõi năng lượng, tín hiệu giả tưởng |
+| Phòng lõi     | đỏ gạch, xanh lạnh              | Bối cảnh tương lai                 |
+| Rừng          | xanh rêu, vệt nắng vàng         | Nền rừng và tiền cảnh              |
+| Kiên Mỹ       | đất đỏ, hồng tro                | Triền đồi, làng xa                 |
 
 Dàn nhân vật tham khảo (giữ nhận diện nhất quán giữa các cảnh):
 Trần Phong (áo lab), trợ lý (mũ trùm), Hồ Thơm (búi tóc, áo ngắn, dải vải),
@@ -100,16 +100,60 @@ Xem trên 135 khung lấy mẫu đều và 73 khung dày ở phòng lõi và r�
 thẻ tựa, match cut bàn tay, hiệu ứng trắng/lỗ sâu, thẻ ba con số, bảng màu
 từng hồi rõ. Cần tránh ở tập sau:
 
-| Mốc            | Lỗi                                                                                  | Quy tắc                                                                |
-| -------------- | ------------------------------------------------------------------------------------ | ---------------------------------------------------------------------- |
-| 00:30–02:34    | Một bố cục phòng lõi + Phong đứng bàn điều khiển, chỉ đổi zoom                       | [§2a](../cinematic-craft.md#2a-danh-sách-góc-máy-và-chống-slideshow)   |
-| 03:46–07:27    | Khung hai nhân vật + hổ lặp ~25 lần; Hồ Thơm giữ cùng tư thế ngồi thủ và `strained` | §2a: góc nhìn của hổ, cận mắt, tiền cảnh lá, đổi `mood`                |
-| 05:57–06:22    | Cú vồ: hổ pose `spring` nằm dẹt sát đất, đọc như trượt chứ không như lao lên         | §2a: góc thấp, hổ rời mặt đất, tiền cảnh lá; cắt trước va chạm         |
-| 06:27–06:44    | "Nó chồm dậy… hất văng", "lưng đập vào thân cây" nhưng hình đứng yên                 | §2a: hành động bị giấu vẫn phải có hình đại diện                       |
-| 04:47, 05:27   | Chân dung hổ thành đầu đặt trên khối nâu                                             | [§3a](../cinematic-craft.md#3a-cắt-khung-chủ-thể)                      |
-| 04:50, 05:47   | Đầu Hồ Thơm chạm mép trên; nửa đầu hổ đứng yên ở góc phải                            | §3a                                                                    |
-| 08:34          | Khung gần trống (ba vòng tròn) dưới câu "nhớ lịch sử như bản báo cáo"                | §3a                                                                    |
-| 09:48          | "Ngoài Bắc, họ Trịnh…" dùng lại bóng ba anh em                                       | §2a: hình phải khớp chủ ngữ                                            |
-| 10:44          | "Một tay ôm bên sườn" nhưng hai tay buông                                            | G10 khớp lời–hình                                                      |
+| Mốc          | Lỗi                                                                                 | Quy tắc                                                              |
+| ------------ | ----------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
+| 00:30–02:34  | Một bố cục phòng lõi + Phong đứng bàn điều khiển, chỉ đổi zoom                      | [§2a](../cinematic-craft.md#2a-danh-sách-góc-máy-và-chống-slideshow) |
+| 03:46–07:27  | Khung hai nhân vật + hổ lặp ~25 lần; Hồ Thơm giữ cùng tư thế ngồi thủ và `strained` | §2a: góc nhìn của hổ, cận mắt, tiền cảnh lá, đổi `mood`              |
+| 05:57–06:22  | Cú vồ: hổ pose `spring` nằm dẹt sát đất, đọc như trượt chứ không như lao lên        | §2a: góc thấp, hổ rời mặt đất, tiền cảnh lá; cắt trước va chạm       |
+| 06:27–06:44  | "Nó chồm dậy… hất văng", "lưng đập vào thân cây" nhưng hình đứng yên                | §2a: hành động bị giấu vẫn phải có hình đại diện                     |
+| 04:47, 05:27 | Chân dung hổ thành đầu đặt trên khối nâu                                            | [§3a](../cinematic-craft.md#3a-cắt-khung-chủ-thể)                    |
+| 04:50, 05:47 | Đầu Hồ Thơm chạm mép trên; nửa đầu hổ đứng yên ở góc phải                           | §3a                                                                  |
+| 08:34        | Khung gần trống (ba vòng tròn) dưới câu "nhớ lịch sử như bản báo cáo"               | §3a                                                                  |
+| 09:48        | "Ngoài Bắc, họ Trịnh…" dùng lại bóng ba anh em                                      | §2a: hình phải khớp chủ ngữ                                          |
+| 10:44        | "Một tay ôm bên sườn" nhưng hai tay buông                                           | G10 khớp lời–hình                                                    |
 
 Âm thanh của bản này chưa được nghe khi xem duyệt; kiểm riêng ở G6.
+
+## 12. Sổ cái series và bài học từ Chương 01–04 (23/11/2026)
+
+Xem lại MP4 Chương 01 (85 khung mỗi 8 s, đo loudness) và bộ QA 1080p có giọng
+của Chương 02–04, cùng `shot-plan`, `shot-variety`, `check-captions`,
+`check-release`. Ảnh và số đo ở `out/skill-review/v4/`.
+
+### Sổ cái (cập nhật khi thêm chương; chương mới phải khác ở ≥ 3 cột)
+
+| Chương              | Mâu thuẫn trung tâm        | Cách thắng / kết cục                      | Đối thủ           | Set chính                 | Mô-típ lặp                  |
+| ------------------- | -------------------------- | ----------------------------------------- | ----------------- | ------------------------- | --------------------------- |
+| 01 Chết ở tương lai | Sống sót trước hổ          | Sức + mẹo, hổ nằm im                      | Thú dữ            | Phòng lõi, rừng           | Bàn tay lớn ×3, bản đồ      |
+| 02 Tay không vỡ đá  | Giữ tấm da trước lý trưởng | Màn kịch bóp vỡ đá, đối thủ lùi           | Xã Sừng           | Đường, cổng, sân đêm      | Bàn tay lớn ×6, tấm da      |
+| 03 Không bán da hổ  | Tiền hay lòng dân          | Từ chối bảy mươi quan, kết nạp người      | (không trực diện) | Sân, vườn, gian giữa, đèo | Bàn tay lớn ×9, đồng xu     |
+| 04 Chợ An Khê       | Cứu bé gái, vào sới        | Đòn bẩy quật Hắc Hùng, có người đồng hành | Hắc Hùng          | Chợ, sới, lò rèn          | Bàn tay lớn ×6, tiếng trống |
+
+Ba trên bốn chương kết thúc bằng **một kỳ tích thể chất của Trần Phong khiến
+đối thủ chịu thua**, và tên tập lặp kiểu "Tay Không…", "Một Ngón Tay…". Đó là
+dấu hiệu "làm từ một khuôn" mà YouTube nhắm tới ở cấp kênh. Chương 05 nên
+đổi kiểu kết (thua một phần, cái giá phải trả, người khác giải quyết), đổi
+điểm nhìn, và đổi cấu trúc tên.
+
+### Lỗi lặp qua các chương
+
+| Lỗi                                                          | Bằng chứng                                                                                                       | Quy tắc                                                                              |
+| ------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| Composition 1920×1080 trong khi phụ đề, thẻ chữ dùng px 576p | Ch01 (`ChetOTuongLai`), Ch02 (`DemDauKienMy`); README vẫn ghi 1024×576; MP4 Ch01 có phụ đề ~28 px thay vì ~45 px | Nguyên tắc 4; G7 nay tự dò mọi phim                                                  |
+| Kế hoạch ghi góc thấp/qua vai, ảnh vẫn ngang tầm mắt         | Ch02 `yard.greed` "Thấp sát da nhìn lên" (khung 10158), `yard.steps` (10989)                                     | [§2b](../cinematic-craft.md#2b-dựng-góc-máy-trong-tranh-2d-phẳng), G11               |
+| Dàn hàng ngang trước cùng phông                              | Ch01 rừng 04:16–10:10; Ch02 sân 06:19–08:52; Ch03 sân 01:12–04:18                                                | §2b chống dàn hàng ngang                                                             |
+| Một bối cảnh liền 2–3 phút, ít góc đặc biệt                  | `shot-plan`: Ch02 `home` 104 s, 0 góc đặc biệt; Ch03 `hall` 147 s, 1 kiểu góc                                    | G11                                                                                  |
+| Nhân vật chuyển động như rối cắt giấy                        | Không `spring`/`Easing`/noise; 36–55 `Math.sin` mỗi tập; cả khối xoay theo một biến                              | [motion-acting](../motion-acting.md)                                                 |
+| Nhân vật nói không mấp máy miệng                             | `InkFigure` không có thuộc tính miệng                                                                            | motion-acting §3 (cần duyệt sửa lib)                                                 |
+| Phim import lẫn nhau thành chuỗi                             | Ch02 ← Ch01; Ch03 ← Ch01, 02; Ch04 ← Ch01, 02, 03 (50 dòng)                                                      | [bản thiết kế](../episode-blueprint.md#bộ-dựng-cảnh-dùng-chung-và-cách-nâng-lên-lib) |
+| Mix nhỏ                                                      | Ch01 MP4 −17,6 LUFS                                                                                              | G12                                                                                  |
+
+### Điểm mạnh nên giữ
+
+- Hợp đồng `shot(lens, picture, ...lines)` trong `story.ts` (Ch02–04): góc
+  máy gắn với câu kể, nên đo và đối chiếu được.
+- Khung đôi hai thời đại (Ch01 00:24), bảng màu theo hồi, thẻ tựa có nhãn giả
+  tưởng, cắt khớp bàn tay (match cut), va chạm kể qua bóng và hậu quả.
+- Độ đa dạng tăng dần: 4,9 → 6,5 → 7,5 bố cục/phút (Ch02 → Ch04); Ch04 có
+  9 góc thấp, 4 góc cao trong kế hoạch.
+- Phụ đề 0 lỗi ở cả bốn chương; hồ sơ phát hành đủ ở cả bốn.

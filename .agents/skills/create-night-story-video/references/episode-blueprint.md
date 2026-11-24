@@ -6,12 +6,17 @@ không import entry, kịch bản hay timeline gắn với tập khác.
 
 ## Cây thư mục
 
+Sinh bằng `node .agents/skills/create-night-story-video/scripts/new-episode.mjs`
+(tạo `entry`, `story`, `timeline`, `art`, `Film`, `Cards`, một tệp mỗi bối cảnh
+và `README`; âm thanh và `prepare-*` thêm khi có bản thu). Mỗi tập một thư mục
+riêng; không import từ thư mục tập khác.
+
 ```text
 packages/example/src/<Series>/      # PascalCase theo series, ví dụ DenDau
 ├── entry.tsx            # registerRoot + Composition; nạp narration.json, sound.json nếu có
-├── story.ts             # nguồn duy nhất của lời kể, phụ đề, độ dài nháp
-├── timeline.ts          # schema narration.json, cảnh nháp, cueFrame, sceneAt
-├── art.tsx              # dàn nhân vật (FigureLook), token màu/chữ, đồng hồ cảnh, nhãn chữ
+├── story.ts             # lời kể + danh sách góc máy (createScript từ lib)
+├── timeline.ts          # createTimeline(story, fps) từ lib: schema bản thu, cảnh nháp, cueFrame
+├── art.tsx              # dàn nhân vật (FigureLook), token màu/chữ, useClock = useShotClock
 ├── Film.tsx             # chỉ dàn dựng: map cảnh → component, phụ đề, lời kể, nhạc
 ├── <BốiCảnh>.tsx        # một component cảnh export cho mỗi bối cảnh, chọn khung theo scene.id
 ├── sound.ts             # buildAudio(scenes): nhạc nền, ve/không khí, hiệu ứng neo theo cue
@@ -26,26 +31,35 @@ Một series có nhiều tập trong cùng thư mục thì thêm tiền tố cho
 
 ## Vai trò từng tệp
 
-| Tệp | Trách nhiệm |
-| --- | --- |
-| `entry.tsx` | `Composition` 1024×576 @ 24; schema cho `showCaptions`, `playNarration`, `playSound`, `narration`, `soundReady`; `calculateMetadata` nạp `narration.json` (404 thì chạy bản nháp) và `sound.json` |
-| `story.ts` | `beat(name, lines)` ước lượng thời lượng theo tốc độ đọc, `\|` để ngắt dòng; `card(name, giây)` cho thẻ im tiếng; export `fps`, cut, `sceneIds`, `spokenText` |
-| `timeline.ts` | `narrationSchema` kiểm thứ tự cảnh, chữ từng câu, tệp giọng và tổng thời lượng khớp `story.ts`; `draftScenes`, `cueFrame(scene, i)`, `sceneAt` |
-| `art.tsx` | `cast` (`FigureLook` mỗi nhân vật), font/màu, `useSceneClock(scene)`, `range`/`ease`, nhãn địa điểm, chữ biên tập |
-| `Film.tsx` | `Record<StoryId, ComponentType<SceneProps>>` ghép cảnh; `TransitionSeries`; `StoryCaptionTrack` và `Audio` lời kể theo cảnh; `Soundtrack` theo track. Không vẽ hình |
-| `<BốiCảnh>.tsx` | Mỗi bối cảnh một component nhận `{scene}`, gọi `useSceneClock` một lần, chọn khung theo `scene.id`, phối primitive trong `InkStage`, lớp HTML đặt cạnh |
-| `sound.ts` | `buildAudio(scenes)` trả `music`, `fx`, không khí và `speaking` để giảm nhạc khi có lời; mốc neo bằng `cueFrame` |
-| `prepare-narration.ts` | Đối chiếu fingerprint giọng, checksum, lời nguyên văn trong cache rồi xuất `narration.json`; `--dry-run` không ghi; không có đường gọi API |
-| `prepare-audio.py` | Python + FFmpeg tạo bed và hiệu ứng gốc; không dùng nhạc, hình của phim mẫu |
-| `README.md` | Phân cảnh, quyết định tái dùng, lệnh Studio, mốc QA, [hồ sơ phát hành YouTube](youtube-policy.md#6-hồ-sơ-phát-hành-đặt-trong-readme-của-tập) |
+| Tệp                    | Trách nhiệm                                                                                                                                                                                               |
+| ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `entry.tsx`            | `Composition` 1024×576 @ 24; schema cho `showCaptions`, `playNarration`, `playSound`, `narration`, `soundReady`; `calculateMetadata` nạp `narration.json` (404 thì chạy bản nháp) và `sound.json`         |
+| `story.ts`             | `beat(name, [shot(lens, picture, ...lines)])` ước lượng thời lượng theo tốc độ đọc và trả cả `shots`; `\|` để ngắt dòng; `card(name, giây)` cho thẻ im tiếng; export `fps`, cut, `sceneIds`, `spokenText` |
+| `timeline.ts`          | `narrationSchema` kiểm thứ tự cảnh, chữ từng câu, tệp giọng và tổng thời lượng khớp `story.ts`; `draftScenes`, `cueFrame(scene, i)`, `sceneAt`                                                            |
+| `art.tsx`              | `cast` (`FigureLook` mỗi nhân vật), font/màu, `useSceneClock(scene)`, `range`/`ease`, nhãn địa điểm, chữ biên tập                                                                                         |
+| `Film.tsx`             | `Record<StoryId, ComponentType<SceneProps>>` ghép cảnh; `TransitionSeries`; `StoryCaptionTrack` và `Audio` lời kể theo cảnh; `Soundtrack` theo track. Không vẽ hình                                       |
+| `<BốiCảnh>.tsx`        | Mỗi bối cảnh một component nhận `{scene}`, gọi `useSceneClock` một lần, chọn khung theo `scene.id`, phối primitive trong `InkStage`, lớp HTML đặt cạnh                                                    |
+| `sound.ts`             | `buildAudio(scenes)` trả `music`, `fx`, không khí và `speaking` để giảm nhạc khi có lời; mốc neo bằng `cueFrame`                                                                                          |
+| `prepare-narration.ts` | Đối chiếu fingerprint giọng, checksum, lời nguyên văn trong cache rồi xuất `narration.json`; `--dry-run` không ghi; không có đường gọi API                                                                |
+| `prepare-audio.py`     | Python + FFmpeg tạo bed và hiệu ứng gốc; không dùng nhạc, hình của phim mẫu                                                                                                                               |
+| `README.md`            | Phân cảnh, quyết định tái dùng, lệnh Studio, mốc QA, [hồ sơ phát hành YouTube](youtube-policy.md#6-hồ-sơ-phát-hành-đặt-trong-readme-của-tập)                                                              |
 
 ## Hợp đồng dữ liệu
 
 - `Caption` (`@remotion/captions`): `{text, startMs, endMs, timestampMs: null,
 confidence: null}`. Thời gian tính theo cảnh; `\n` trong `text` là ngắt dòng.
-- Cut: `Record<id, {name, frames, captions}>`. Thứ tự key là thứ tự dựng; cảnh
-  không có câu nào là thẻ im tiếng. `beat()` trả về một cảnh có thời lượng
-  ước lượng; `card()` trả về cảnh có số khung cố định và `captions: []`.
+- Cut: `Record<id, {name, frames, captions, shots}>`. Thứ tự key là thứ tự
+  dựng; cảnh không có câu nào là thẻ im tiếng. `beat()` trả về một cảnh có thời
+  lượng ước lượng; `card()` trả về cảnh có số khung cố định, `captions: []`,
+  `shots: []`.
+- **Danh sách góc máy nằm trong `story.ts`** (mẫu đã chạy ở Chương 02–04):
+  `shot(lens, picture, ...lines)` → `{lens, picture, first, last}` với `lens`
+  dạng `"<bốiCảnh>.<tên>"` và `first`/`last` là chỉ số câu (0-based) trong cảnh.
+  `picture` ghi **cỡ cảnh** (toàn/trung/cận/đặc tả), **góc** khi khác ngang tầm
+  mắt (thấp, cao, qua vai, ngược, qua tiền cảnh, góc nhìn), và **thay đổi hình**
+  (ai làm gì). Ví dụ: `'Cận thấp qua cán gậy: gã lý trưởng bước tới, bốn bóng
+chặn cổng'`. `shot-plan.mjs` đọc đúng cấu trúc này (G11); cảnh đọc
+  `scene.shots` để biết đang ở góc nào thay vì tự đặt mốc giờ.
 - `narration.json`: `{fps, release, durationFrames, scenes: [{id, fromFrame,
 durationFrames, captions, voice: {file, from, frames} | null}]}`. Schema trong
   `timeline.ts` từ chối bản thu lệch kịch bản, nên Studio không bao giờ phát
@@ -69,16 +83,48 @@ durationFrames, captions, voice: {file, from, frames} | null}]}`. Schema trong
 
 ## Khung tập dùng chung: trạng thái hiện tại
 
-Tạo `story`/`timeline`/`art`/`Film`/`sound` trong thư mục tập; chưa có khung
-tập dùng chung trong `lib/`.
+Từ 24/11/2026 phần trung lập của khung tập nằm trong
+[`lib/illustrated-story/episode.ts`](../../../../packages/example/src/lib/illustrated-story/episode.ts),
+rút từ Chương 02–04:
 
-Khi tập thứ hai cũng dùng khung này, cân nhắc tách phần trung lập
-(`beat`/`card`, `useSceneClock`, `cueFrame`, khung `narrationSchema`) vào
-`lib/illustrated-story/`. Đó là thay đổi chạm nhiều phim, cần duyệt và hồi quy
-`render-keyframes --compare` cho từng phim chịu ảnh hưởng.
+| Export                                                                                                              | Thay cho bản chép trong tập                                      |
+| ------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
+| `createScript<Lens>(pacing)` → `{shot, beat, card}`; `narratedPacing`                                               | `shot()`/`beat()`/`card()`, ngắt hai dòng, ước lượng nhịp đọc    |
+| `createTimeline(story, fps)` → `narrationSchema`, `draftScenes`, `draftDuration`, `cueFrame`, `frameAt`, `sceneIds` | `timeline.ts` (schema bản thu chặt, timeline nháp)               |
+| `useShotClock(scene, beat, fps)` → `{t, s, shot, set, view, at, q, p, go}`; `shotIndexAt`                           | `useSceneClock` tự viết; biết góc máy nào đang chiếu theo câu kể |
+
+`new-episode.mjs` sinh tập dùng sẵn bộ này (cộng `CameraRig`, `motion.ts`,
+`InkFigure.acting`). Bốn chương Tây Sơn giữ bản chép riêng và không đổi; không
+chuyển chúng sang `lib/` nếu chưa được duyệt và chưa chạy hồi quy.
 
 Animatic chưa có bản thu chỉ cần `story.ts`, `timeline.ts`, `Film.tsx` và các
 cảnh. Đừng dựng đường lời kể trước khi thử nhịp.
+
+## Bộ dựng cảnh dùng chung và cách nâng lên lib
+
+**Không import từ thư mục của phim khác**, kể cả chương trước của cùng series.
+Ngày 23/11/2026, bốn chương Tây Sơn import lẫn nhau thành chuỗi (Ch02 ← Ch01;
+Ch03 ← Ch01, 02; Ch04 ← Ch01, 02, 03; 50 dòng). Khi đó sửa một cái lá ở Ch01
+sẽ âm thầm đổi hình của ba chương đã giao, và không ai chạy hồi quy cho chúng.
+`audit-skill` (G7) liệt kê mọi import chéo.
+
+Các symbol bị dùng chéo nhiều nhất chính là bộ dựng cảnh chung của series:
+`HandInsert` (11 lần), `Leaf`, `Trunk`, `Woods` (Ch01 `ForestSet`); `LensCrop`,
+`Smoke`, `Bamboo`, `ThatchHall`, `Interior`, `Pelt`, `Stone` (Ch02 `Places`,
+`Props`); `Valley` (Ch01 `Village`); `Daylight`, `WovenTray`, `Coin` (Ch03
+`SetDress`); `PlateTitle` (Ch03 `art`). Cách xử lý:
+
+1. Tập mới cần một khả năng như vậy: **đề xuất nâng lên** `lib/illustrated-story/`
+   (hoặc một thư mục series dùng chung như `lib/tay-son-set/` nếu chỉ đúng một
+   series) theo [cách xin duyệt](#thay-đổi-chạm-nhiều-phim-cách-xin-duyệt): liệt
+   kê call site, chạy `render-keyframes` trước/sau với `--compare` cho mọi
+   chương đang import, rồi đổi import của chúng sang `lib/`.
+2. Chưa được duyệt: chép **phần nhỏ nhất cần dùng** vào thư mục tập mới, ghi
+   nguồn và lý do trong bảng tái dùng. Chép tạm tốt hơn tạo phụ thuộc ngầm.
+3. Khung tập lặp lại (`story`/`timeline`/clock) đã có trong
+   `lib/illustrated-story/episode.ts`; tập mới không chép lại. `Film`,
+   `sound`, `prepare-*` vẫn còn ở từng tập: tách tiếp khi có tập thứ hai dùng
+   bộ khung mới.
 
 ## Độ phân giải và xuất bản
 
@@ -109,9 +155,11 @@ bunx --no-install remotion render src/<Series>/entry.tsx <Comp> ../../out/<slug>
 ## Tài nguyên và Studio
 
 - Mỗi tập có public dir riêng `out/<slug>/public`, tài nguyên nằm trong thư mục
-  con `<slug>/` và gọi bằng `staticFile('<slug>/…')`. Ghi nguồn, giấy phép và
-  bản tài nguyên vào README (hồ sơ phát hành dùng lại thông tin này). Không phục
-  vụ `.env` hay cache giọng từ public dir.
+  con `<slug>/` và gọi bằng `staticFile('<slug>/…')`. Nếu chưa có tài nguyên,
+  tạo thư mục public rỗng trước khi truyền `--public-dir`; bản nháp không cần
+  `narration.json`. Ghi nguồn, giấy phép và bản tài nguyên vào README (hồ sơ
+  phát hành dùng lại thông tin này). Không phục vụ `.env` hay cache giọng từ
+  public dir.
 - Mở Studio từ `packages/example` với một cổng chưa dùng, rồi mở đúng URL CLI
   in ra; không dò cổng trước:
 

@@ -37,6 +37,37 @@ export type InkFigureProps = {
 	mood: 'calm' | 'alarm' | 'grin' | 'strained';
 	hands: readonly [Point, Point] | null;
 	silhouette: string | null;
+	/**
+	 * Acting layer for talking and reacting. Optional on purpose: the Tây Sơn
+	 * chapters already call InkFigure without it, and leaving it out renders
+	 * exactly as before. New scenes pass a full object (or null).
+	 */
+	acting?: FigureActing | null;
+};
+
+export type FigureActing = {
+	/** Jaw open 0…1 while speaking (motion.ts `talk`); ≤ 0.04 shows the mood mouth. */
+	mouth: number;
+	/** Extra head tilt in degrees, + towards the facing side. */
+	headTilt: number;
+	/** Upper-body lean in degrees around the hips. */
+	lean: number;
+	/** Pupil shift −1…1 (look back … look ahead). */
+	gaze: number;
+	/** Idle breathing amplitude; 1 is the default. */
+	breath: number;
+	/** Force eyes closed/open; null keeps the built-in blink. */
+	blink: boolean | null;
+};
+
+/** Starting point for `acting`: identical to a figure without acting. */
+export const neutralActing: FigureActing = {
+	mouth: 0,
+	headTilt: 0,
+	lean: 0,
+	gaze: 0,
+	breath: 1,
+	blink: null,
 };
 
 export const InkFigure: FC<InkFigureProps> = ({
@@ -50,6 +81,7 @@ export const InkFigure: FC<InkFigureProps> = ({
 	mood,
 	hands,
 	silhouette,
+	acting,
 }) => {
 	const line = silhouette ?? '#241d17';
 	const coat = silhouette ?? look.coat;
@@ -73,9 +105,12 @@ export const InkFigure: FC<InkFigureProps> = ({
 				? 1
 				: 0;
 	const crouch = depth * (grounded ? 47 : 65);
+	const idle = Math.sin(seconds * 1.8) * 1.8;
 	const rise = moving
 		? -Math.abs(tread) * (stride?.run ? 7 : 4)
-		: Math.sin(seconds * 1.8) * 1.8;
+		: acting
+			? idle * acting.breath
+			: idle;
 	const bob = crouch + rise;
 	const footAt = (i: 0 | 1): Point => {
 		const base = i === 0 ? -22 : 25;
@@ -121,7 +156,10 @@ export const InkFigure: FC<InkFigureProps> = ({
 							[-55 - tread * 17, -80 + crouch],
 							[59 + tread * 24, -83 + crouch],
 						]);
-	const blink = (seconds + 0.3) % 5.35 > 5.21;
+	const blink =
+		acting && acting.blink !== null
+			? acting.blink
+			: (seconds + 0.3) % 5.35 > 5.21;
 	const foregroundArm = typing || grounded;
 	const drawArm = (i: 0 | 1) => {
 		const near = i === 0;
@@ -253,7 +291,13 @@ export const InkFigure: FC<InkFigureProps> = ({
 					</g>
 				);
 			})}
-			<g transform={`translate(0 ${bob})`}>
+			<g
+				transform={
+					acting && acting.lean !== 0
+						? `translate(0 ${bob}) rotate(${acting.lean} 0 -112)`
+						: `translate(0 ${bob})`
+				}
+			>
 				{foregroundArm ? null : drawArm(0)}
 				{drawArm(1)}
 				<path
@@ -335,7 +379,7 @@ export const InkFigure: FC<InkFigureProps> = ({
 				) : null}
 				{foregroundArm ? drawArm(0) : null}
 				<g
-					transform={`rotate(${mood === 'alarm' ? -6 : mood === 'strained' ? 7 : depth > 0 ? (grounded ? -1 + 10 * depth : 9) : -1} 0 -216)`}
+					transform={`rotate(${(mood === 'alarm' ? -6 : mood === 'strained' ? 7 : depth > 0 ? (grounded ? -1 + 10 * depth : 9) : -1) + (acting ? acting.headTilt : 0)} 0 -216)`}
 				>
 					{look.hair === 'knot' ? (
 						<path
@@ -411,7 +455,13 @@ export const InkFigure: FC<InkFigureProps> = ({
 						strokeWidth={1.7}
 					/>
 					{blink ? null : (
-						<ellipse cx={23} cy={-255} rx={3.2} ry={3.7} fill={line} />
+						<ellipse
+							cx={acting ? 23 + 3 * Math.max(-1, Math.min(1, acting.gaze)) : 23}
+							cy={-255}
+							rx={3.2}
+							ry={3.7}
+							fill={line}
+						/>
 					)}
 					<path
 						d="M31-250l4 12-7 1M-10-241l8 5"
@@ -425,20 +475,29 @@ export const InkFigure: FC<InkFigureProps> = ({
 							fill={line}
 						/>
 					) : null}
-					<path
-						d={
-							mood === 'grin'
-								? 'M14-228q10 4 20-2q-5 11-20 2Z'
-								: mood === 'alarm'
-									? 'M15-226q10-8 18-2l-1 6q-9 6-17-4Z'
-									: mood === 'strained'
-										? 'M15-226Q23-231 32-228l-3 3q-7-2-14 0Z'
-										: 'M15-226q9 0 17-3'
-						}
-						fill={mood === 'calm' ? 'none' : line}
-						stroke={line}
-						strokeWidth={1.8}
-					/>
+					{acting && acting.mouth > 0.04 ? (
+						<path
+							d={`M15-227q9-3 17-2q-4 ${(2 + 10 * Math.min(1, acting.mouth)).toFixed(2)}-9 ${(2 + 10 * Math.min(1, acting.mouth)).toFixed(2)}q-6 0-8-${(1 + 7 * Math.min(1, acting.mouth)).toFixed(2)}Z`}
+							fill={silhouette ?? '#4a1f1a'}
+							stroke={line}
+							strokeWidth={1.8}
+						/>
+					) : (
+						<path
+							d={
+								mood === 'grin'
+									? 'M14-228q10 4 20-2q-5 11-20 2Z'
+									: mood === 'alarm'
+										? 'M15-226q10-8 18-2l-1 6q-9 6-17-4Z'
+										: mood === 'strained'
+											? 'M15-226Q23-231 32-228l-3 3q-7-2-14 0Z'
+											: 'M15-226q9 0 17-3'
+							}
+							fill={mood === 'calm' ? 'none' : line}
+							stroke={line}
+							strokeWidth={1.8}
+						/>
+					)}
 				</g>
 			</g>
 		</g>

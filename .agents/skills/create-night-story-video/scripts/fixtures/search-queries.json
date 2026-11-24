@@ -56,7 +56,16 @@
 		"Limb",
 		"getLimbJoint",
 		"Sky",
-		"Tree"
+		"Tree",
+		"FigureActing",
+		"createScript",
+		"createTimeline",
+		"useShotClock",
+		"CameraRig",
+		"DepthLayer",
+		"keys",
+		"talk",
+		"speechWindows"
 	],
 	"films": ["packages/example/src/DuMotDotXuong/entry.tsx"]
 }

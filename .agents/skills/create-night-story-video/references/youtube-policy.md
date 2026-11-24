@@ -49,6 +49,14 @@ lượt xem nhất, video mới nhất, tiêu đề, thumbnail, mô tả và m�
   nhất. Bù bằng hình kể chuyện thật, góc nhìn riêng của người làm (chú thích
   lịch sử, lựa chọn hư cấu được nói rõ) và không đăng hàng loạt các tập có
   cùng nhịp dựng.
+- **Nhìn ở cấp kênh, không chỉ từng tập.** Người duyệt xem nhiều video liền
+  nhau. Giữ một **sổ cái series** (mẫu ở
+  [hồ sơ Tây Sơn §12](styles/tay-son.md#12-sổ-cái-series-và-bài-học-từ-chương-0104-23112026)):
+  mâu thuẫn, cách thắng, đối thủ, set chính, mô-típ lặp. Chương mới phải khác
+  ở ít nhất 3 cột. Bốn chương Tây Sơn đầu có ba chương kết bằng "kỳ tích thể
+  chất → đối thủ chịu thua", tên tập cùng khuôn "Tay Không…/Một Ngón Tay…", và
+  cùng một cảnh chèn bàn tay lớn lặp 3–9 lần mỗi tập. Từng tập vẫn đạt, nhưng
+  cả kênh có thể bị coi là lặp khuôn.
 - Lưu bằng chứng quá trình sáng tác: README của tập (phân cảnh, quyết định tái
   dùng, mốc QA) và lịch sử chỉnh kịch bản. Nếu bị xét lại, đây là bằng chứng.
 

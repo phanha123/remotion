@@ -10,7 +10,7 @@ const repo = resolve(here, '../../../..');
 const args = process.argv.slice(2);
 if (args.includes('--help')) {
 	console.log(
-		'Usage: node .agents/skills/create-night-story-video/scripts/audit-skill.mjs [--skill <dir>] [--finder <file>] [--finder-flag <flag>]... [--queries <json>] [--json <out.json>] [--no-bench]',
+		'Usage: node .agents/skills/create-night-story-video/scripts/audit-skill.mjs [--skill <dir>] [--finder <file>] [--finder-flag <flag>]... [--queries <json>] [--films-root <dir>] [--json <out.json>] [--no-bench]',
 	);
 	process.exit(0);
 }
@@ -136,8 +136,45 @@ const layering = walk(lib, (file) => /\.tsx?$/.test(file)).flatMap((file) =>
 		.map(([, spec]) => `${show(file)} → ${spec}`),
 );
 
-// 5. Film compositions follow the 1024×576 @ 24 fps stage contract.
-const films = fixtures.films.flatMap((entry) => {
+// 5. Film compositions follow the 1024×576 @ 24 fps stage contract. Every
+// folder that renders illustrated-story primitives is discovered, so a new
+// episode cannot skip the check by not being listed in the fixtures.
+const filmsRoot = resolve(repo, option('--films-root', 'packages/example/src'));
+const filmDirs = readdirSync(filmsRoot, {withFileTypes: true})
+	.filter((entry) => entry.isDirectory() && entry.name !== 'lib')
+	.map((entry) => join(filmsRoot, entry.name))
+	.filter((dir) =>
+		readdirSync(dir).some(
+			(file) =>
+				/\.tsx?$/.test(file) &&
+				/lib\/illustrated-story\//.test(read(join(dir, file))),
+		),
+	);
+const discovered = filmDirs.flatMap((dir) =>
+	readdirSync(dir)
+		.filter(
+			(file) =>
+				/(^|-)entry\.tsx$/.test(file) &&
+				/registerRoot\s*\(/.test(read(join(dir, file))),
+		)
+		.map((file) => show(join(dir, file))),
+);
+const entries = [...new Set([...fixtures.films, ...discovered])];
+// Film folders must not import each other: a delivered episode silently
+// becomes a library and an edit there changes every later episode.
+const crossFilm = filmDirs.flatMap((dir) =>
+	readdirSync(dir)
+		.filter((file) => /\.tsx?$/.test(file))
+		.flatMap((file) =>
+			[...read(join(dir, file)).matchAll(/from\s+['"]\.\.\/([\w-]+)\//g)]
+				.filter(
+					([, folder]) =>
+						folder !== 'lib' && filmDirs.includes(join(filmsRoot, folder)),
+				)
+				.map(([, folder]) => `${show(join(dir, file))} → ${folder}/`),
+		),
+);
+const films = entries.flatMap((entry) => {
 	if (!existsSync(join(repo, entry))) return [{entry, id: null, missing: true}];
 	const code = read(join(repo, entry));
 	return [...code.matchAll(/<Composition\b[\s\S]*?\/>/g)].map(([block]) => {
@@ -235,6 +272,7 @@ const report = {
 	},
 	layering,
 	films,
+	crossFilm,
 	bench,
 };
 
@@ -259,8 +297,21 @@ for (const film of films)
 	console.log(
 		film.missing
 			? `  ✗ mất entry phim: ${film.entry}`
-			: `Phim ${film.id} (${film.entry}): ${film.width}×${film.height} @ ${film.fps} ${film.stage ? '✓' : '⚠ lệch khung 1024×576'}`,
+			: `${film.stage ? '' : '  ✗ '}Phim ${film.id} (${film.entry}): ${film.width}×${film.height} @ ${film.fps} ${film.stage ? '✓' : 'lệch khung 1024×576: chữ HTML 576p sẽ nhỏ và lệch ở bản giao'}`,
 	);
+const crossFolders = [
+	...new Set(
+		crossFilm.map((item) =>
+			item.split(' → ')[0].split('/').slice(0, -1).join('/'),
+		),
+	),
+];
+console.log(
+	`Import chéo giữa thư mục phim: ${crossFilm.length} dòng ở ${crossFolders.length} thư mục`,
+);
+for (const item of crossFilm.slice(0, 12)) console.log(`  ⚠ ${item}`);
+if (crossFilm.length > 12)
+	console.log(`  … thêm ${crossFilm.length - 12} (xem --json)`);
 for (const [set, result] of Object.entries(bench)) {
 	const recall = result.rows.some((row) => row.rank !== null)
 		? `recall@1 ${pct(result.recallAt1, result.queries)}, recall@5 ${pct(result.recallAt5, result.queries)}, tìm thấy ${pct(result.found, result.queries)}, `
@@ -275,6 +326,6 @@ if (jsonFile)
 process.exitCode =
 	links.broken.length ||
 	report.catalog.missing.length ||
-	films.some((film) => film.missing)
+	films.some((film) => film.missing || !film.stage)
 		? 1
 		: 0;
