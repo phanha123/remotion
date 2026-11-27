@@ -36,6 +36,10 @@ và ghi rõ chưa kiểm, thay vì chạy đủ quy trình dựng phim.
 - `check-captions` phát hiện cue sai thời gian, chồng lấn hoặc không chiếm frame
   nào. Số ký tự là ngưỡng biên tập, không thay phép đo độ rộng hoặc đối chiếu
   với bản thu. Chỉ import module `story.ts` tin cậy; bản JSON chỉ được đọc.
+- G8 với tập mới Dã Sử Quán: kiểm **Giọng kể AI** khớp câu công bố trong
+  **Mô tả YouTube**. Tách riêng quyết định **Công bố AI** trong YouTube Studio:
+  người đăng đối chiếu [tiêu chí hiện hành](youtube-policy.md#3-công-bố-nội-dung-ai-ai-use-trong-youtube-studio)
+  trên bản cuối và xác nhận Có/Không; mô tả không thay cho khai báo bắt buộc.
 - `shot-variety.py` cần Pillow; nó so ảnh đã làm mờ của vùng trên phụ đề nên
   chớp mắt hay đuôi hổ lay không tính là góc mới, còn zoom nhẹ đôi khi có tính.
   Con số là tín hiệu để xem `variety.jpg`, không thay mắt người. Ngưỡng
@@ -63,7 +67,9 @@ và ghi rõ chưa kiểm, thay vì chạy đủ quy trình dựng phim.
 ## Khung bắt buộc cho G3
 
 1. Câu phụ đề đầu tiên của cảnh có lời kể đầu tiên (cỡ và vị trí phụ đề).
-2. Thẻ tựa khi chữ đã hiện đủ; thẻ kết.
+2. Thẻ tựa khi chữ đã hiện đủ; thẻ kết. Với tập mới Dã Sử Quán, chân cả hai thẻ
+   phải đọc trọn “Lịch sử giả tưởng · Sản phẩm sáng tạo của Dã Sử Quán”; không có
+   dòng thông tin giọng AI trong khung.
 3. Mỗi manh mối hoặc hé lộ trong bảng phân cảnh.
 4. Điểm giữa của mỗi lần chuyển sáng ↔ tối.
 5. Khung đông nhân vật và đạo cụ nhất (rối hình, chi phí render).

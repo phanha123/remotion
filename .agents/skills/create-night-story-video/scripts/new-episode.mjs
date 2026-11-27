@@ -9,6 +9,7 @@
 import {existsSync, mkdirSync, writeFileSync} from 'node:fs';
 import {join, relative, resolve, sep} from 'node:path';
 import {parseArgs} from 'node:util';
+import {daSuQuan} from './da-su-quan.mjs';
 
 const {values} = parseArgs({
 	options: {
@@ -20,10 +21,11 @@ const {values} = parseArgs({
 		title: {type: 'string'},
 		sets: {type: 'string', default: 'yard'},
 		series: {type: 'string', default: ''},
+		profile: {type: 'string'},
 	},
 });
 const usage =
-	'Usage: node new-episode.mjs --folder <PascalCase> --comp <PascalCaseId> --slug <kebab-case> --title "<Tên tập>" [--sets yard,road] [--series "<Tên series>"] [--root packages/example/src]';
+	'Usage: node new-episode.mjs --folder <PascalCase> --comp <PascalCaseId> --slug <kebab-case> --title "<Tên tập>" [--sets yard,road] [--series "<Tên series>"] [--profile da-su-quan|default] [--root packages/example/src]';
 if (values.help) {
 	console.log(usage);
 	process.exit(0);
@@ -41,6 +43,20 @@ if (!slug || !/^[a-z0-9]+(-[a-z0-9]+)*$/.test(slug))
 	fail('--slug phải kebab-case.');
 if (!title || title.length > 100)
 	fail('--title bắt buộc, tối đa 100 ký tự (giới hạn YouTube).');
+if (
+	values.profile !== undefined &&
+	!['default', daSuQuan.profile].includes(values.profile)
+)
+	fail('--profile phải là da-su-quan hoặc default.');
+const series = values.series.trim();
+const seriesName = series.normalize('NFC').toLowerCase().replace(/\s+/g, ' ');
+const useDaSuQuan =
+	values.profile === daSuQuan.profile ||
+	(values.profile === undefined &&
+		(['dã sử quán', 'tây sơn', 'tây sơn nam thiên nhất đế'].includes(
+			seriesName,
+		) ||
+			(!series && /^(?:TaySon|DaSuQuan)/.test(folder))));
 const sets = values.sets
 	.split(',')
 	.map((s) => s.trim())
@@ -336,12 +352,19 @@ export const Cards = ({scene, clock}: ViewProps) => {
 			</InkStage>
 			<div style={{position: 'absolute', inset: '0 80px', display: 'flex', flexDirection: 'column', justifyContent: 'center', alignItems: 'center', color: ivory, opacity: appear, textAlign: 'center'}}>
 				<div style={{font: \`600 13px/1.6 \${sans}\`, letterSpacing: 4, color: '#c79a62'}}>
-					${q((values.series || 'SERIES').toUpperCase())} · TRUYỆN HƯ CẤU
+					${q((series || (useDaSuQuan ? 'Dã Sử Quán' : 'SERIES')).toUpperCase())} · TRUYỆN HƯ CẤU
 				</div>
 				<div style={{font: \`600 54px/1.15 \${serif}\`, marginTop: 18}}>
 					{ending ? 'Hết' : title}
 				</div>
-			</div>
+			</div>${
+				useDaSuQuan
+					? `
+			<div style={{position: 'absolute', left: 80, right: 80, bottom: 42, color: ivory, opacity: appear, font: \`500 16px/1.4 \${sans}\`}}>
+				${daSuQuan.credit}
+			</div>`
+					: ''
+			}
 		</AbsoluteFill>
 	);
 };
@@ -455,7 +478,7 @@ const rel = (p) => relative(process.cwd(), p).split(sep).join('/');
 const src = rel(dir);
 files['README.md'] = `# ${title}
 
-${values.series ? `**${values.series}** · ` : ''}Truyện hư cấu. Composition \`${comp}\`, 1024×576 @ 24 fps; bản
+${series ? `**${series}** · ` : ''}${useDaSuQuan ? `${daSuQuan.credit}.` : 'Truyện hư cấu.'} Composition \`${comp}\`, 1024×576 @ 24 fps; bản
 1080p xuất bằng \`--scale=1.875\`. Khung do \`new-episode.mjs\` tạo; thay mọi chỗ
 [NHÁP] và <…> trước khi giao.
 
@@ -510,11 +533,23 @@ tài nguyên). Studio từ \`packages/example\`:
 \`bunx --no-install remotion studio src/${folder}/entry.tsx --public-dir=../../out/${slug}/public --port=<cổng> --no-open\`
 
 ## Hồ sơ phát hành YouTube
-
+${
+	useDaSuQuan
+		? `
+${daSuQuan.marker}
+`
+		: ''
+}
 - **Đối tượng:** <…>
 - **Giới hạn độ tuổi:** <…>
-- **Công bố AI:** <…>
-- **Giọng đọc:** <…>
+- **Công bố AI:** <Có/Không — lý do cho mục Sử dụng AI trong phần Thuộc tính của YouTube Studio, xét bản sẽ đăng>
+- **Giọng đọc:** <nguồn, bản giọng đã duyệt, quyền sử dụng>${
+	useDaSuQuan
+		? `
+- **Giọng kể AI:** <Có/Không — theo âm thanh của bản sẽ đăng>
+- **Mô tả YouTube:** <lời giới thiệu tập và nhãn lịch sử giả tưởng; nếu Giọng kể AI là Có, thêm câu “${daSuQuan.voiceNotice}”>`
+		: ''
+}
 - **Nhạc và hiệu ứng:** <…>
 - **Font và hình:** <…>
 - **Khác biệt với các tập trước:** <…>
@@ -523,7 +558,17 @@ tài nguyên). Studio từ \`packages/example\`:
 - **Nhãn giả tưởng:** <…>
 - **Tự đánh giá quảng cáo:** Ngôn ngữ: <…>; Bạo lực: <…>; Người lớn: <…>; Gây sốc: <…>; Chủ đề nhạy cảm: <…>
 - **Mốc cần xem lại:** <…>
-`;
+${
+	useDaSuQuan
+		? `
+Thẻ tựa/kết chỉ dùng dòng nhận diện Dã Sử Quán, không chèn thông tin giọng AI vào
+hình. Khi có giọng AI trong bản đăng, ghi rõ trong **Mô tả YouTube**, kể cả khi
+không thuộc trường hợp bắt buộc khai báo. Mô tả không thay mục **Sử dụng AI**:
+đối chiếu [hướng dẫn YouTube hiện hành](https://support.google.com/youtube/answer/14328491?hl=vi)
+và để người đăng xác nhận Có/Không trên YouTube Studio trước khi phát hành.
+`
+		: ''
+}`;
 
 mkdirSync(dir, {recursive: true});
 for (const [name, content] of Object.entries(files))

@@ -8,6 +8,7 @@ import {readFileSync, writeFileSync} from 'node:fs';
 import {isAbsolute, resolve} from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {parseArgs} from 'node:util';
+import {daSuQuan} from './da-su-quan.mjs';
 
 const {values, positionals} = parseArgs({
 	allowPositionals: true,
@@ -33,6 +34,8 @@ if (!(introSeconds >= 0) || !Number.isSafeInteger(show) || show < 0)
 	throw new Error('--intro-seconds phải ≥ 0 và --show là số nguyên ≥ 0.');
 
 const heading = 'Hồ sơ phát hành YouTube';
+const voiceField = 'Giọng kể AI';
+const descriptionField = 'Mô tả YouTube';
 const fields = [
 	'Đối tượng',
 	'Giới hạn độ tuổi',
@@ -109,13 +112,17 @@ if (start < 0) {
 } else {
 	const rest = readme.slice(start).split('\n').slice(1);
 	const end = rest.findIndex((line) => /^#{1,2}\s/.test(line));
-	for (const line of end < 0 ? rest : rest.slice(0, end)) {
+	const section = end < 0 ? rest : rest.slice(0, end);
+	const branded = section.some((line) => line.trim() === daSuQuan.marker);
+	for (const line of section) {
 		const m = /^\s*[-*]\s+\*\*([^*]+?):\*\*\s*(.*)$/.exec(line);
 		if (m) sheet[m[1].trim()] = m[2].trim();
 	}
 	const placeholder =
 		/^(?:|…|\.\.\.|-|todo|tbd|\?+|chưa|chưa rõ|cần điền)$|<[^>]*>|…(?:\s*;|\s*$)/i;
-	for (const field of fields) {
+	for (const field of branded
+		? [...fields, voiceField, descriptionField]
+		: fields) {
 		const value = sheet[field];
 		if (value === undefined) errors.push(`Thiếu mục **${field}:**`);
 		else if (placeholder.test(value))
@@ -124,10 +131,11 @@ if (start < 0) {
 	const choice = (field, options) => {
 		const value = sheet[field];
 		if (value === undefined) return null;
-		const picked = options.find((option) => value.startsWith(option));
+		const [selection, ...reason] = value.split('—');
+		const picked = options.find((option) => option === selection.trim());
 		if (!picked)
 			errors.push(`**${field}:** phải bắt đầu bằng ${options.join(' hoặc ')}`);
-		else if (!/—\s*\S/.test(value))
+		else if (!reason.join('—').trim())
 			errors.push(`**${field}:** thiếu lý do sau dấu “—”`);
 		return picked ?? null;
 	};
@@ -137,6 +145,23 @@ if (start < 0) {
 	]);
 	choice('Giới hạn độ tuổi', ['Có', 'Không']);
 	choice('Công bố AI', ['Có', 'Không']);
+	if (branded) {
+		const aiNarration = choice(voiceField, ['Có', 'Không']);
+		const description = sheet[descriptionField];
+		if (description !== undefined && !placeholder.test(description)) {
+			const hasVoiceNotice = description
+				.normalize('NFC')
+				.includes(daSuQuan.voiceNotice);
+			if (aiNarration === 'Có' && !hasVoiceNotice)
+				errors.push(
+					`**${descriptionField}:** có giọng AI nhưng thiếu câu “${daSuQuan.voiceNotice}”`,
+				);
+			if (aiNarration === 'Không' && hasVoiceNotice)
+				errors.push(
+					`**${descriptionField}:** ghi dùng giọng AI nhưng **${voiceField}:** là Không.`,
+				);
+		}
+	}
 	const ads = sheet['Tự đánh giá quảng cáo'];
 	if (ads !== undefined)
 		for (const category of adCategories)

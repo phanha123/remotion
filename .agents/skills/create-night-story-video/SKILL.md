@@ -1,6 +1,6 @@
 ---
 name: create-night-story-video
-description: 'Dựng, kiểm tra và chuẩn bị đăng YouTube cho phim kể chuyện 2D có lời kể trong repo này. Dùng cho “truyện ma 2D”, “theo phong cách Dư một đốt xương”, tập Tây Sơn tiếp theo hoặc series mới, phân cảnh, animatic, xem và chấm một bản dựng có sẵn (góc máy lặp, lời kể lệch hình, cắt khung), tái dùng nhân vật/đạo cụ, đồng bộ lời kể–phụ đề, xuất 1080p, và cả khi hỏi tập phim có an toàn để kiếm tiền trên YouTube không (giới hạn quảng cáo, nội dung trẻ em, công bố AI, nội dung lặp lại, thumbnail). Use for editable illustrated story episodes even if Remotion is not mentioned. Không dùng cho phụ đề video nói chung, cắt lại MP4 hay sửa lõi Remotion/Studio.'
+description: 'Dựng, kiểm tra và chuẩn bị đăng YouTube cho phim kể chuyện 2D có lời kể trong repo này. Dùng cho “truyện ma 2D”, “theo phong cách Dư một đốt xương”, tập Tây Sơn/Dã Sử Quán hoặc series mới, phân cảnh, animatic, xem và chấm một bản dựng có sẵn (góc máy lặp, lời kể lệch hình, cắt khung), tái dùng nhân vật/đạo cụ, đồng bộ lời kể–phụ đề, xuất 1080p, và cả khi hỏi tập phim có an toàn để kiếm tiền trên YouTube không (giới hạn quảng cáo, nội dung trẻ em, công bố AI, nội dung lặp lại, thumbnail). Use for editable illustrated story episodes even if Remotion is not mentioned. Không dùng cho phụ đề video nói chung, cắt lại MP4 hay sửa lõi Remotion/Studio.'
 ---
 
 # Sản xuất phim 2D minh họa có lời kể
@@ -28,6 +28,8 @@ khác: **không bao giờ đăng nó** hay bê nội dung của nó vào tập m
    kiểm `shot-plan`/`check-captions` trên module kịch bản tự đủ (không import
    `lib/`), hoặc chờ được phép đặt tập dưới `src` để kiểm `story.ts` đã sinh.
    **Không tạo junction/symlink** trỏ vào `lib/`.
+   Với tập mới của Dã Sử Quán, dùng `--profile da-su-quan` (xem
+   [mẫu series](references/styles/tay-son.md#5-chữ)); không áp lại mẫu cho tập đã hoàn thành.
 2. **Kịch bản và góc máy** trong `story.ts` → `shot-plan.mjs` (G11) và
    `series-check.mjs --prefix <TiềnTốSeries> --new <Thư mục>` (G13) **trước khi
    vẽ**. Nếu đây là tập đầu, ghi rõ chưa có tập trước để so.
@@ -201,6 +203,10 @@ sau rất tốn. Bằng chứng và mốc ở [hồ sơ Tây Sơn §11–12](ref
 - Nhạc nền và hiệu ứng: tạo offline, ghi nguồn
   vào README. Nhạc giảm khi có lời kể; thẻ tựa và kết không có lời kể; hiệu ứng
   neo vào mốc câu qua `cueFrame`.
+- **Dã Sử Quán — tập mới:** Chân thẻ tựa và thẻ kết ghi đúng
+  **“Lịch sử giả tưởng · Sản phẩm sáng tạo của Dã Sử Quán”**. Không chèn thông tin
+  giọng AI vào hình, phụ đề hay thẻ chữ; nếu bản đăng dùng giọng AI, ghi trong
+  mô tả YouTube. Đây là nhận diện của kênh, không phải khai báo AI của YouTube.
 - Bản xuất đạt **−14 ± 2 LUFS, đỉnh thực ≤ −1 dBTP** (G12, `check-loudness.mjs`).
   YouTube hạ bản quá to nhưng không nâng bản nhỏ; MP4 Chương 01 ở −17,6 LUFS
   nghe yếu hơn hẳn video khác. `--fix-out <tệp mới>` chuẩn hóa hai lượt
@@ -220,6 +226,9 @@ máy và hình đúng kế hoạch** (`shot-plan.mjs` + `plan-sheet.py`) và **�
 xuất** (`check-loudness.mjs`). Hash trùng chỉ cho biết ảnh ổn định; G9 đạt
 không chứng minh dàn dựng đa dạng. Cổng nào chưa chạy thì ghi rõ.
 
+Khi chỉ cập nhật skill hoặc mẫu, kiểm mã sinh và hồ sơ mẫu trong thư mục tạm;
+không sửa tập đã hoàn thành và không render video để thử mẫu.
+
 Khi người dùng nhờ **đánh giá một bản dựng có sẵn**: xem khung thật (render
 keyframes hoặc Studio), không chỉ đọc mã hay README; ghi lỗi theo mốc thời
 gian; nói rõ phần chưa kiểm được (ví dụ chưa nghe âm thanh). Không sửa phim
@@ -237,6 +246,12 @@ YouTube. Trước khi bàn giao bản sẽ đăng:
   hạn độ tuổi, công bố AI, nguồn giọng/nhạc/font/hình, khác biệt với các tập
   trước, tiêu đề, thumbnail, nhãn giả tưởng, tự đánh giá quảng cáo theo nhóm
   kèm mốc thời gian.
+- **Tách mô tả và khai báo:** Với Dã Sử Quán, nếu bản sẽ đăng có giọng AI thì
+  **Mô tả YouTube** có câu “Video sử dụng giọng kể tổng hợp bằng AI.” Dù đã
+  ghi trong mô tả, vẫn đối chiếu [hướng dẫn AI chính thức](https://support.google.com/youtube/answer/14328491?hl=vi)
+  trên bản cuối và ghi **Công bố AI: Có/Không — lý do** trong hồ sơ. Người đăng
+  xác nhận riêng mục **Thuộc tính → Sử dụng AI** trong YouTube Studio theo tiêu
+  chí hiện hành; không suy ra phải chọn Không chỉ vì hình là hoạt hình.
 - Chạy `check-release.mjs` (G8) và xem lại **mọi** mốc nó nêu trong phim.
 - Thumbnail là một khung có thật trong phim, không máu, không thương tích,
   không gây hiểu lầm. 15 giây đầu không có hình đồ họa.

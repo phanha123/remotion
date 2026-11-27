@@ -11,6 +11,13 @@ Sinh bằng `node .agents/skills/create-night-story-video/scripts/new-episode.mj
 và `README`; âm thanh và `prepare-*` thêm khi có bản thu). Mỗi tập một thư mục
 riêng; không import từ thư mục tập khác.
 
+Với Dã Sử Quán, truyền `--profile da-su-quan` và `--series "<Tên series>"`.
+Nếu không chỉ định profile, tên series “Dã Sử Quán”, “Tây Sơn” hoặc “Tây Sơn
+Nam Thiên Nhất Đế” tự chọn mẫu này; khi bỏ `--series`, tiền tố thư mục `TaySon`
+hoặc `DaSuQuan` cũng nhận diện được. `--profile default` giữ mẫu trung lập.
+Mẫu này sinh chân thẻ nhận diện và các trường mô tả/khai báo AI trong README;
+chỉ dùng khi tạo tập mới, không sửa tập đã giao.
+
 ```text
 packages/example/src/<Series>/      # PascalCase theo series, ví dụ DenDau
 ├── entry.tsx            # registerRoot + Composition; nạp narration.json, sound.json nếu có
@@ -38,6 +45,7 @@ Một series có nhiều tập trong cùng thư mục thì thêm tiền tố cho
 | `timeline.ts`          | `narrationSchema` kiểm thứ tự cảnh, chữ từng câu, tệp giọng và tổng thời lượng khớp `story.ts`; `draftScenes`, `cueFrame(scene, i)`, `sceneAt`                                                            |
 | `art.tsx`              | `cast` (`FigureLook` mỗi nhân vật), font/màu, `useSceneClock(scene)`, `range`/`ease`, nhãn địa điểm, chữ biên tập                                                                                         |
 | `Film.tsx`             | `Record<StoryId, ComponentType<SceneProps>>` ghép cảnh; `TransitionSeries`; `StoryCaptionTrack` và `Audio` lời kể theo cảnh; `Soundtrack` theo track. Không vẽ hình                                       |
+| `Cards.tsx`            | Thẻ tựa/kết im tiếng. Mẫu Dã Sử Quán sinh dòng “Lịch sử giả tưởng · Sản phẩm sáng tạo của Dã Sử Quán” ở chân thẻ. Thông tin giọng AI thuộc mô tả YouTube, không đưa vào lớp chữ.                          |
 | `<BốiCảnh>.tsx`        | Mỗi bối cảnh một component nhận `{scene}`, gọi `useSceneClock` một lần, chọn khung theo `scene.id`, phối primitive trong `InkStage`, lớp HTML đặt cạnh                                                    |
 | `sound.ts`             | `buildAudio(scenes)` trả `music`, `fx`, không khí và `speaking` để giảm nhạc khi có lời; mốc neo bằng `cueFrame`                                                                                          |
 | `prepare-narration.ts` | Đối chiếu fingerprint giọng, checksum, lời nguyên văn trong cache rồi xuất `narration.json`; `--dry-run` không ghi; không có đường gọi API                                                                |

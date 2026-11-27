@@ -2,8 +2,8 @@
 
 Đọc khi lập brief cho tập sẽ đăng YouTube, khi viết cảnh có bạo lực, xác chết,
 động vật bị hại, nhân vật lịch sử thật, và trước khi bàn giao. Đối chiếu ngày
-22/11/2026 với các trang chính thức ở cuối tệp. Chính sách thay đổi thường
-xuyên, nên mở lại các trang này trước mỗi đợt đăng.
+22/11/2026 với các trang chính thức ở cuối tệp; mục công bố AI được đối chiếu
+lại ngày 25/11/2026. Chính sách thay đổi, nên mở lại trước mỗi đợt đăng.
 
 Skill giúp **giảm rủi ro**, không bảo đảm được kiếm tiền. YouTube xem xét theo
 ngữ cảnh, và người đăng tự chịu trách nhiệm với bảng tự chứng nhận khi tải lên.
@@ -11,15 +11,15 @@ Không tự đăng, đổi cài đặt kênh hay điền bảng hộ người d�
 
 ## 1. Rủi ro xếp theo mức ảnh hưởng với kênh phim minh họa
 
-| #   | Rủi ro                                       | Vì sao kênh này dễ vướng                                                                             | Hệ quả                                           |
-| --- | -------------------------------------------- | ---------------------------------------------------------------------------------------------------- | ------------------------------------------------ |
-| 1   | Nội dung không chân thực (inauthentic)       | Tái dùng component, giọng TTS và khung kịch bản giống nhau dễ khiến các tập trông "làm từ một khuôn" | Mất quyền kiếm tiền **cả kênh**                  |
-| 2   | Nội dung tái sử dụng (reused)                | `DuMotDotXuong` dựng lại từ MP4 của người khác                                                       | Mất quyền kiếm tiền cả kênh, có thể bị bản quyền |
-| 3   | Hoạt hình chủ đề người lớn bị coi là cho trẻ | Hình phẳng, màu tươi giống phim thiếu nhi, nhưng có ma, xác, bạo lực                                 | Gỡ video (Community Guidelines), giới hạn tuổi   |
-| 4   | Mức phù hợp quảng cáo                        | Truyện ma và truyện săn hổ có bạo lực, thương tích, xác chết, động vật bị hại                        | Quảng cáo hạn chế hoặc không có quảng cáo        |
-| 5   | Siêu dữ liệu, thumbnail gây hiểu lầm         | Tiêu đề giật gân, thumbnail có cảnh không có trong phim, lịch sử giả tưởng trình bày như thật        | Gỡ thumbnail, cảnh cáo, mất kiếm tiền            |
-| 6   | Công bố AI                                   | Giọng đọc TTS, có thể dùng AI để tạo nhạc hoặc hình                                                  | Bị gắn nhãn hoặc phạt nếu luôn không công bố     |
-| 7   | Quyền sử dụng tài sản                        | Nhạc, giọng, font, hình chưa ghi rõ nguồn và giấy phép                                               | Content ID, giữ doanh thu                        |
+| #   | Rủi ro                                       | Vì sao kênh này dễ vướng                                                                             | Hệ quả                                                  |
+| --- | -------------------------------------------- | ---------------------------------------------------------------------------------------------------- | ------------------------------------------------------- |
+| 1   | Nội dung không chân thực (inauthentic)       | Tái dùng component, giọng TTS và khung kịch bản giống nhau dễ khiến các tập trông "làm từ một khuôn" | Mất quyền kiếm tiền **cả kênh**                         |
+| 2   | Nội dung tái sử dụng (reused)                | `DuMotDotXuong` dựng lại từ MP4 của người khác                                                       | Mất quyền kiếm tiền cả kênh, có thể bị bản quyền        |
+| 3   | Hoạt hình chủ đề người lớn bị coi là cho trẻ | Hình phẳng, màu tươi giống phim thiếu nhi, nhưng có ma, xác, bạo lực                                 | Gỡ video (Community Guidelines), giới hạn tuổi          |
+| 4   | Mức phù hợp quảng cáo                        | Truyện ma và truyện săn hổ có bạo lực, thương tích, xác chết, động vật bị hại                        | Quảng cáo hạn chế hoặc không có quảng cáo               |
+| 5   | Siêu dữ liệu, thumbnail gây hiểu lầm         | Tiêu đề giật gân, thumbnail có cảnh không có trong phim, lịch sử giả tưởng trình bày như thật        | Gỡ thumbnail, cảnh cáo, mất kiếm tiền                   |
+| 6   | Công bố AI                                   | Giọng kể, nhạc hay hình có thể do AI tạo hoặc chỉnh sửa đáng kể                                      | Bị gắn nhãn hoặc phạt nếu liên tục bỏ khai báo bắt buộc |
+| 7   | Quyền sử dụng tài sản                        | Nhạc, giọng, font, hình chưa ghi rõ nguồn và giấy phép                                               | Content ID, giữ doanh thu                               |
 
 ## 2. Quy tắc sản xuất
 
@@ -147,21 +147,41 @@ lớn mà dễ bị nhầm là nội dung gia đình có thể bị giới hạn
 
 ## 3. Công bố nội dung AI ("AI use" trong YouTube Studio)
 
-YouTube yêu cầu công bố nội dung AI **trông như thật**, có thể khiến người xem
-hiểu sai. Theo YouTube, việc công bố tự nó không giới hạn khán giả hay khả
-năng kiếm tiền.
+Đối chiếu [hướng dẫn chính thức của YouTube](https://support.google.com/youtube/answer/14328491?hl=vi)
+ngày 25/11/2026. Xét bản **sẽ đăng**, gồm hình, tiếng và nhạc: YouTube yêu cầu
+khai báo nội dung có vẻ chân thực do AI tạo hoặc chỉnh sửa đáng kể. Nhạc do AI
+tạo và là trọng tâm của video cũng nằm trong các trường hợp được nêu rõ. Dùng
+AI trong khâu hỗ trợ không tự động đồng nghĩa phải khai báo.
 
-| Trường hợp trong pipeline này                                      | Bắt buộc công bố?                                                           |
-| ------------------------------------------------------------------ | --------------------------------------------------------------------------- |
-| Hình hoạt hình vẽ bằng code, phi hiện thực                         | Không                                                                       |
-| AI hỗ trợ ý tưởng, dàn ý, kịch bản, phụ đề, tiêu đề, thumbnail     | Không (YouTube xếp vào hỗ trợ sản xuất)                                     |
-| Giọng TTS kể chuyện, không giả giọng một người thật                | Thường không, nhưng YouTube có thể tự gắn nhãn cho audio AI. Ghi quyết định |
-| Nhân bản giọng của chính người làm                                 | Không                                                                       |
-| Giọng hoặc hình giả **một người thật cụ thể**                      | **Có**, kèm sự đồng ý của người đó. Mặc định không làm                      |
-| Nhạc do AI tạo và là trọng tâm video                               | **Có**                                                                      |
-| Cảnh hiện thực về sự kiện, địa điểm hay người thật mà không xảy ra | **Có**. Ngoài phạm vi skill                                                 |
+| Trường hợp trong pipeline này                                                                                      | Cách đánh giá mục Sử dụng AI                                                                                                                                                                             |
+| ------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Hoạt hình cách điệu, phi hiện thực                                                                                 | Riêng phần hình không bắt buộc; vẫn xét phần âm thanh.                                                                                                                                                   |
+| AI hỗ trợ ý tưởng, dàn ý, kịch bản, phụ đề, tiêu đề, thumbnail                                                     | Không bắt buộc chỉ vì hỗ trợ sản xuất.                                                                                                                                                                   |
+| Giọng tổng hợp kể chuyện không nhái người cụ thể                                                                   | Đánh giá độ chân thực và cách trình bày của âm thanh trong bản cuối. Giọng do AI tạo nghe như người thật có thể cần khai báo dù phần hình là hoạt hình; không mặc định Có hoặc Không chỉ từ tên công cụ. |
+| Nhân bản giọng của chính mình để thuyết minh/lồng tiếng                                                            | Là ví dụ YouTube nêu không cần khai báo riêng; vẫn xét các phần khác.                                                                                                                                    |
+| AI làm người thật có vẻ nói hoặc làm điều không xảy ra; chỉnh cảnh quay thật; tạo cảnh giống thật chưa từng xảy ra | **Có**. Không mô phỏng giọng hoặc hình người thật khi chưa được cho phép.                                                                                                                                |
+| Nhạc do AI tạo                                                                                                     | YouTube liệt kê nhạc AI trong nhóm ví dụ cần khai báo và nêu rõ trường hợp nhạc là trọng tâm. Kiểm lại vai trò của nhạc và hướng dẫn trên bản cuối.                                                      |
 
-Ghi lựa chọn và lý do vào hồ sơ phát hành. Khi phân vân, nghiêng về công bố.
+**Hai việc riêng cho tập mới của Dã Sử Quán:**
+
+1. **Mô tả công khai:** Khi bản đăng dùng giọng AI, ghi “Video sử dụng giọng kể
+   tổng hợp bằng AI.” trong **Mô tả YouTube**, kể cả khi mục Sử dụng AI không
+   bắt buộc theo trường hợp đó. Không ghi câu này nếu giọng AI chỉ có ở bản
+   nháp và đã thay bằng bản thu người thật. Nếu giấy phép giọng đòi cách ghi
+   nguồn hoặc vị trí khác, kiểm quyền trước khi dùng giọng; không bỏ điều kiện
+   của giấy phép.
+2. **Khai báo trên nền tảng:** Ghi **Công bố AI: Có/Không — lý do** trong hồ sơ.
+   Người đăng mở **Thuộc tính → Sử dụng AI** (_Attributes → AI use_) trong
+   YouTube Studio khi tải lên, đối chiếu chính sách trên bản cuối và chọn Có
+   khi thuộc diện phải công bố; nếu chưa rõ, ưu tiên công bố thay vì bỏ qua.
+   Ghi ở mô tả không thay cho thao tác này. Không tự khai báo hoặc tải lên thay
+   người dùng.
+
+Chân thẻ tựa/kết chỉ dùng dòng nhận diện “Lịch sử giả tưởng · Sản phẩm sáng
+tạo của Dã Sử Quán”, không chứa thông tin giọng AI. Điều này không thay đổi
+nhãn của YouTube: nền tảng có thể gắn nhãn ở phần mô tả mở rộng hoặc trên
+trình phát. Theo YouTube, việc khai báo tự nó không giới hạn khán giả hay
+điều kiện kiếm tiền.
 
 ## 4. Quyền sử dụng tài sản
 
@@ -194,22 +214,29 @@ bun .agents/skills/create-night-story-video/scripts/check-release.mjs packages/e
 ```
 
 Công cụ kiểm hồ sơ đã điền đủ hay chưa, và dò từ ngữ rủi ro trong phụ đề,
-tiêu đề, kèm mốc thời gian để người xem lại. Nó không thay việc xem phim và
-không quyết định thay YouTube. Giữ đúng tên các mục:
+tiêu đề, kèm mốc thời gian để người xem lại. Mẫu Dã Sử Quán có dòng đánh dấu
+`<!-- release-profile: da-su-quan -->` trong mục này: giữ dòng đó để G8 kiểm
+thêm **Giọng kể AI** và **Mô tả YouTube**. G8 đối chiếu câu công bố giọng AI
+với nguồn giọng đã khai, không tự chọn **Sử dụng AI** hay thay việc xem phim.
+Ví dụ cho một tập dùng giọng AI nghe như người thật:
 
 ```markdown
 ## Hồ sơ phát hành YouTube
 
-- **Đối tượng:** Không dành cho trẻ em — truyện ma có cái chết và cảnh đêm đáng sợ
-- **Giới hạn độ tuổi:** Không — không có hình đồ họa; cân nhắc lại nếu thêm cảnh hù
-- **Công bố AI:** Không — hoạt hình phi hiện thực; giọng TTS không giả người thật
-- **Giọng đọc:** ElevenLabs, release 1a2b3c4d5e6f7a8b, gói cho phép thương mại
+<!-- release-profile: da-su-quan -->
+
+- **Đối tượng:** Không dành cho trẻ em — truyện hư cấu có chủ đề mất mát
+- **Giới hạn độ tuổi:** Không — không có hình đồ họa, người đăng xác nhận trên bản cuối
+- **Công bố AI:** Có — lời kể là giọng AI nghe như người thật; khai ở Thuộc tính → Sử dụng AI
+- **Giọng đọc:** Giọng tổng hợp từ bản đã duyệt; điền nguồn, phiên bản và giấy phép của bản dùng thật
+- **Giọng kể AI:** Có — lời kể trong bản đăng là âm thanh tổng hợp, không mô phỏng giọng người thật cụ thể
+- **Mô tả YouTube:** Một lá thư đến trạm gác sau khi đèn đã tắt. Lịch sử giả tưởng · Sản phẩm sáng tạo của Dã Sử Quán. Video sử dụng giọng kể tổng hợp bằng AI.
 - **Nhạc và hiệu ứng:** tạo offline bằng prepare-audio.py, không dùng mẫu ngoài
 - **Font và hình:** Be Vietnam Pro, Noto Serif Display (OFL); hình vẽ bằng code
-- **Khác biệt với các tập trước:** mâu thuẫn mới …; kết cục …; bối cảnh …; cơ chế kể mới …
-- **Tiêu đề:** Ngọn Đèn Thứ Ba (truyện ma giả tưởng)
+- **Khác biệt với các tập trước:** quyết định giữ hay trao thư; kết mở khi thư đến muộn; bối cảnh trạm gác
+- **Tiêu đề:** Lá Thư Qua Đèo (lịch sử giả tưởng)
 - **Thumbnail:** khung 1234 (đèn trên bậu cửa, không có người bị thương)
-- **Nhãn giả tưởng:** thẻ tựa và dòng đầu mô tả ghi "truyện hư cấu"
+- **Nhãn giả tưởng:** chân thẻ tựa/kết và mô tả công khai ghi "lịch sử giả tưởng"
 - **Tự đánh giá quảng cáo:** Ngôn ngữ: không có; Bạo lực: nhẹ (03:12 ngã, không máu); Người lớn: không có; Gây sốc: không có; Chủ đề nhạy cảm: không có
 - **Mốc cần xem lại:** 03:12 cảnh ngã; 07:40 bóng trong giếng
 - **Đa dạng hình:** G9 52 bố cục, 4,6/phút, giữ lâu nhất 18 s; G10 đạt cả 9 cảnh hành động
@@ -219,8 +246,12 @@ Mục **Đa dạng hình** là khuyến nghị (công cụ chưa bắt buộc): 
 G10 và lý do cho mọi đoạn giữ khung dài có chủ ý.
 
 Giá trị cho phép: **Đối tượng** bắt đầu bằng "Không dành cho trẻ em" hoặc
-"Dành cho trẻ em"; **Giới hạn độ tuổi** và **Công bố AI** bắt đầu bằng "Có"
-hoặc "Không". Sau lựa chọn phải có dấu "—" và lý do.
+"Dành cho trẻ em"; **Giới hạn độ tuổi**, **Công bố AI** và **Giọng kể AI** (mẫu
+Dã Sử Quán) bắt đầu bằng "Có" hoặc "Không". Sau lựa chọn phải có dấu "—" và
+lý do. Viết **Mô tả YouTube** trên một dòng của hồ sơ để cổng đọc được; khi
+đăng, có thể xuống dòng. Nếu **Giọng kể AI: Có**, giữ nguyên câu công bố ở mẫu
+trên. Nếu **Giọng kể AI: Không**, không thêm câu đó chỉ vì video có hình hoặc
+nhạc AI. Hồ sơ các tập đã hoàn thành giữ nguyên.
 
 ## 7. Nguồn chính thức (đối chiếu 22/11/2026)
 
@@ -230,7 +261,8 @@ hoặc "Không". Sau lựa chọn phải có dấu "—" và lý do.
 - [Nguyên tắc về nội dung phù hợp với nhà quảng cáo](https://support.google.com/youtube/answer/6162278):
   bạo lực, gây sốc, chủ đề gây tranh cãi, ngôn ngữ, nội dung cho trẻ em và gia
   đình, thumbnail và tiêu đề.
-- [Công bố nội dung tạo bằng AI](https://support.google.com/youtube/answer/14328491).
+- [Công bố nội dung dựa trên AI tạo sinh](https://support.google.com/youtube/answer/14328491?hl=vi)
+  (đối chiếu lại 25/11/2026).
 - [Chính sách an toàn trẻ em](https://support.google.com/youtube/answer/2801999):
   nội dung gia đình gây hiểu lầm, chủ đề người lớn trong hoạt hình.
 - [Xác định nội dung dành cho trẻ em](https://support.google.com/youtube/answer/9528076).

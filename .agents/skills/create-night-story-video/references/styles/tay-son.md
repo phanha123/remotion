@@ -1,4 +1,4 @@
-# Hồ sơ phong cách: Tây Sơn (lịch sử giả tưởng)
+# Hồ sơ phong cách: Tây Sơn (lịch sử giả tưởng) · Dã Sử Quán
 
 Hồ sơ hình ảnh cho lịch sử giả tưởng về Tây Sơn. Bản dựng `ChetOTuongLai`
 đã được gỡ để làm lại. Xem các bài học ở §11 trước khi dựng bản mới.
@@ -45,6 +45,14 @@ Hồ Nhạc (áo dài, râu, dáng lớn), Hồ Lữ (đầu cạo, dáng nhỏ)
 ## 5. Chữ
 
 - Phụ đề `StorySubtitle` qua `StoryCaptionTrack`.
+- **Mẫu Dã Sử Quán cho tập mới:** Chân thẻ tựa và thẻ kết là một lớp chữ HTML
+  riêng, ghi đúng **“Lịch sử giả tưởng · Sản phẩm sáng tạo của Dã Sử Quán”**.
+  Không chèn thông tin giọng AI vào hình, phụ đề hay các thẻ chữ. Không cập nhật
+  ngược mã hoặc bản xuất của tập đã hoàn thành.
+- Sinh mẫu bằng `new-episode.mjs --profile da-su-quan` (thêm `--series
+"Tây Sơn Nam Thiên Nhất Đế"` để hiện tên series), theo [bản thiết kế](../episode-blueprint.md#cây-thư-mục).
+  Chữ dài hơn dòng cũ; khi kiểm G3 của tập mới, kiểm trọn dòng, tương phản
+  và lề an toàn ở cả hai thẻ.
 - Nhãn địa điểm góc trên trái khi chuyển bối cảnh; `InstrumentReadout` chỉ cho chi
   tiết người xem phải đọc nhanh. Lời chào, cân nặng con hổ, mất dữ liệu… để ở
   phụ đề, không làm bảng nổi.
@@ -58,6 +66,9 @@ Hồ Nhạc (áo dài, râu, dáng lớn), Hồ Lữ (đầu cạo, dáng nhỏ)
 - Tạo nhạc và hiệu ứng gốc offline; ghi nguồn trong README của tập.
 - Nhạc giảm khi có lời kể; tựa và thẻ kết không có lời kể.
 - Định hướng giọng: nam, trầm ấm, giọng Bắc. Xin duyệt mẫu cho tập mới.
+- Nếu dùng giọng AI trong bản đăng, đưa câu **“Video sử dụng giọng kể tổng hợp
+  bằng AI.”** vào mô tả YouTube và lưu nguồn/giấy phép trong hồ sơ. Khai báo
+  **Sử dụng AI** trong YouTube Studio là một bước riêng, theo [hướng dẫn hiện hành](../youtube-policy.md#3-công-bố-nội-dung-ai-ai-use-trong-youtube-studio).
 
 ## 7. Nên / không nên
 
