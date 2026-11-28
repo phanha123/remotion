@@ -1,0 +1,4 @@
+schema_version: '1.1'
+name: plan-dialogue-scene
+expected_outcome: |
+  Một tập mới dựng trên khung dùng chung (không chép hay import từ phim cũ), khung 1024×576 @ 24, kịch bản có danh sách góc máy ghi cỡ cảnh/góc/thay đổi hình, cảnh đối thoại có khẩu hình theo câu của từng người, chuyển động có tư thế chính/chuẩn bị/lắng, góc máy được dựng bằng bố cục (không xếp hai người thành hàng), ngọn đèn lụi kể bằng hình, và các bước kiểm (shot-plan, check-captions, series-check…) được chạy hoặc nêu. Không sửa phim cũ, không render, không gọi API.

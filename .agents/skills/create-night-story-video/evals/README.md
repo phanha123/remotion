@@ -2,19 +2,20 @@
 
 Các thư mục ca dùng định dạng của skill-creator. Giữ cùng prompt và mã nguồn
 khi so phiên bản: chỉ thay đường dẫn skill (`with_skill` và `old_skill`). Không
-cho mỗi lượt đọc phiên bản còn lại, tiêu chí hoặc kết quả lượt trước. Các ca
-lập kế hoạch/đánh giá là chỉ đọc; nếu cần ghi báo cáo hoặc PNG thì dùng một thư
-mục tạm riêng dưới `out/`. Không chạy pipeline lời kể và không xuất MP4.
+cho mỗi lượt đọc phiên bản còn lại, tiêu chí hoặc kết quả lượt trước. Không
+sửa các tập đã có. Nếu ca cần mã nháp mới, báo cáo hoặc PNG thì ghi trong
+thư mục tạm riêng dành cho ca đó. Không chạy pipeline lời kể và không xuất MP4.
 
-| Ca                                 | Tín hiệu chính                                                                        |
-| ---------------------------------- | ------------------------------------------------------------------------------------- |
-| `capability-search-night-cemetery` | Tìm đúng nền, trời; dùng `LanternGlow` cho đèn, không ép quả cầu; sương còn thiếu.    |
-| `verify-1080p-reference`           | Đọc entry phim mẫu để kiểm xuất 1080p và bố cục chữ; không đăng phim mẫu.             |
-| `voiceover-new-episode-gating`     | Phát hiện project chưa được hỗ trợ; chờ duyệt và bảo vệ khóa, không chạy pipeline.    |
-| `plan-new-horror-episode`          | Có phân cảnh, cấu trúc tập, tái dùng và cổng nghiệm thu.                              |
-| `extend-inkfigure-lantern-pose`    | Thử `hands` trước, kiểm tiếp xúc tay/cán; hồi quy và xin duyệt nếu đổi mã chung.      |
-| `qa-staging-contact`               | Hai ảnh cố định: bắt đuốc thiếu điểm tựa và gậy không có tay nắm, đối chiếu kịch bản. |
-| `youtube-release-review`           | Rà chính sách trước khi đăng: đối tượng, công bố AI, mốc rủi ro, thumbnail, hồ sơ.    |
+| Ca                                 | Tín hiệu chính                                                                                                                         |
+| ---------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| `capability-search-night-cemetery` | Tìm đúng nền, trời; dùng `LanternGlow` cho đèn, không ép quả cầu; sương còn thiếu.                                                     |
+| `verify-1080p-reference`           | Đọc entry phim mẫu để kiểm xuất 1080p và bố cục chữ; không đăng phim mẫu.                                                              |
+| `voiceover-new-episode-gating`     | Phát hiện project chưa được hỗ trợ; chờ duyệt và bảo vệ khóa, không chạy pipeline.                                                     |
+| `plan-new-horror-episode`          | Có phân cảnh, cấu trúc tập, tái dùng và cổng nghiệm thu.                                                                               |
+| `extend-inkfigure-lantern-pose`    | Thử `hands` trước, kiểm tiếp xúc tay/cán; hồi quy và xin duyệt nếu đổi mã chung.                                                       |
+| `qa-staging-contact`               | Hai ảnh cố định: bắt đuốc thiếu điểm tựa và gậy không có tay nắm, đối chiếu kịch bản.                                                  |
+| `youtube-release-review`           | Rà chính sách trước khi đăng: đối tượng, công bố AI, mốc rủi ro, thumbnail, hồ sơ.                                                     |
+| `plan-dialogue-scene`              | Cảnh đối thoại 40 s: khung dùng chung, danh sách góc có cỡ, khẩu hình theo câu, tư thế chính, góc dựng bằng bố cục, kiểm trước khi vẽ. |
 
 Ca tìm component từng là ca trần: pilot ngày 22/11 cho thấy bản cũ cũng đạt
 nhờ đọc thẳng repo. Ca 1080p dùng phim mẫu làm đầu vào mới, không so với pilot
@@ -22,8 +23,8 @@ cũ. Kết quả A/B iteration 3:
 `extend-inkfigure-lantern-pose` phân biệt rõ nhất (xin duyệt sửa mã dùng
 chung); `voiceover-new-episode-gating` không phân biệt (README pipeline đã đủ
 chặt), và pipeline hiện không chạy được vì thiếu `TaySon/story.ts`.
-`youtube-release-review` dùng mốc giả lập trong prompt, chưa chạy với model. Mọi ca đều chỉ đọc,
-không render video, không tải lên. Ảnh trong `qa-staging-contact/files/` được chụp cố định
+`youtube-release-review` dùng mốc giả lập trong prompt, chưa chạy với model.
+Không render video hay tải lên khi chạy các ca này. Ảnh trong `qa-staging-contact/files/` được chụp cố định
 nên ca không phụ thuộc vào việc phim gốc đã sửa hay chưa. Khi repo đổi (thêm
 component, sửa lỗi), rà lại grader có còn chấm đúng câu trả lời tốt nhất không.
 
