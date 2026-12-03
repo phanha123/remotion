@@ -1,0 +1,13 @@
+{
+	"extends": "../tsconfig.settings.json",
+	"compilerOptions": {
+		"composite": false,
+		"declaration": false,
+		"noEmit": true,
+		"module": "esnext",
+		"moduleResolution": "bundler",
+		"target": "ES2022",
+		"lib": ["es2024", "dom", "dom.iterable"]
+	},
+	"include": ["src/**/*.ts", "data/*.json"]
+}

@@ -1,5 +1,12 @@
 # ElevenLabs narration for local animated films
 
+> **Deprecated (2026-12-02).** This pipeline is broken (it imports the deleted
+> `TaySon/story.ts`) and is kept only as history for the Tây Sơn episodes. New
+> work uses the shared engine [`packages/night-audio`](../../../night-audio/README.md)
+> (`from-story`, multilingual TTS, Text to Dialogue, sound, mix, master). Its
+> cache in `out/voiceover/elevenlabs` is still read, never modified, by
+> `night-audio legacy-scan`.
+
 Run all commands from the repository root. Requires Bun, Python 3, FFmpeg and
 FFprobe. No ElevenLabs SDK, edge-tts or NumPy installation is needed.
 These scripts run locally, never in the Remotion browser bundle.

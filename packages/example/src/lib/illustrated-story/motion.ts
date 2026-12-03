@@ -160,6 +160,51 @@ export const talk = (
 	return edge * clamp01(0.15 + 0.85 * flap);
 };
 
+/** Mouth keyframe from the night-audio engine (narration.json scenes[].mouth). */
+export type MouthKey = {readonly ms: number; readonly open: number};
+
+/**
+ * Mouth opening 0..1 at scene time `t` (seconds), interpolated linearly
+ * between recorded keyframes. Keys are scene-relative milliseconds, the same
+ * clock as captions.
+ */
+export const mouthAt = (keys: readonly MouthKey[], t: number): number => {
+	const ms = t * 1000;
+	if (keys.length === 0 || ms <= keys[0].ms) return keys[0]?.open ?? 0;
+	const last = keys[keys.length - 1];
+	if (ms >= last.ms) return last.open;
+	let lo = 0;
+	let hi = keys.length - 1;
+	while (hi - lo > 1) {
+		const mid = (lo + hi) >> 1;
+		if (keys[mid].ms <= ms) lo = mid;
+		else hi = mid;
+	}
+	const a = keys[lo];
+	const b = keys[hi];
+	return clamp01(a.open + ((b.open - a.open) * (ms - a.ms)) / (b.ms - a.ms));
+};
+
+/**
+ * Lip-sync that follows the real syllables when the narration carries mouth
+ * keyframes, and falls back to the procedural `talk()` for drafts and for
+ * recordings made before mouth data existed. `speech` still decides WHO talks
+ * (this character's lines); the keyframes only decide HOW the mouth moves, so
+ * a listener stays closed while the narrator voice speaks someone else's line.
+ */
+export const talkSynced = (
+	t: number,
+	mouth: readonly MouthKey[] | null | undefined,
+	speech: readonly Speech[],
+	seed: number,
+	syllables = 7,
+): number => {
+	if (!mouth || mouth.length === 0) return talk(t, speech, seed, syllables);
+	return speech.some(({start, end}) => t >= start && t < end)
+		? mouthAt(mouth, t)
+		: 0;
+};
+
 /**
  * Impact frames: hold the contact pose for `frames` frames (2–4 at 24 fps)
  * so the eye registers the hit before the follow-through.

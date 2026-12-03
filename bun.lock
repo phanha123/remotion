@@ -1416,6 +1416,15 @@
         "react-dom": ">=16.8.0",
       },
     },
+    "packages/night-audio": {
+      "name": "@remotion/night-audio",
+      "version": "0.0.0",
+      "devDependencies": {
+        "@remotion/eslint-config-internal": "workspace:*",
+        "eslint": "catalog:",
+        "typescript": "catalog:",
+      },
+    },
     "packages/noise": {
       "name": "@remotion/noise",
       "version": "4.0.542",
@@ -4597,6 +4606,8 @@
     "@remotion/media-utils": ["@remotion/media-utils@workspace:packages/media-utils"],
 
     "@remotion/motion-blur": ["@remotion/motion-blur@workspace:packages/motion-blur"],
+
+    "@remotion/night-audio": ["@remotion/night-audio@workspace:packages/night-audio"],
 
     "@remotion/noise": ["@remotion/noise@workspace:packages/noise"],
 

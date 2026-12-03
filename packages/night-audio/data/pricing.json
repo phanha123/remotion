@@ -1,0 +1,89 @@
+{
+	"$comment": "Credits per unit by subscription tier. measured=true only when derived from real character-cost headers. null = unknown: the engine refuses to spend on an unknown price unless --allow-unpriced is given (actual cost is then taken from the response header).",
+	"verifiedAt": "2026-12-02",
+	"sources": {
+		"pricing": "https://elevenlabs.io/pricing/api",
+		"concurrency": "https://elevenlabs.io/docs/overview/models.md",
+		"formats": "https://elevenlabs.io/docs/api-reference/text-to-speech/convert-with-timestamps.md"
+	},
+	"defaultTier": "creator",
+	"tiers": {
+		"creator": {
+			"monthlyCredits": 121000,
+			"outputFormats": [
+				"mp3_22050_32",
+				"mp3_44100_64",
+				"mp3_44100_96",
+				"mp3_44100_128",
+				"mp3_44100_192",
+				"opus_48000_192",
+				"pcm_16000",
+				"pcm_22050",
+				"pcm_24000"
+			],
+			"concurrency": {
+				"tts": 5,
+				"flash": 10,
+				"music": 2,
+				"sfx": 6,
+				"stt": 20
+			},
+			"rates": {
+				"eleven_v4": {
+					"creditsPerChar": 0.44,
+					"creditsPerSecond": null,
+					"measured": true,
+					"basis": "14 character-cost headers, 9,052 chars -> 3,976 credits (out/tay-son-*, Nov 2026); re-confirmed 347 chars -> 152 credits in live evaluation 2026-12-02 (out/live-eval), cross-checked with GET /v1/user/subscription delta"
+				},
+				"eleven_v3": {
+					"creditsPerChar": 0.44,
+					"creditsPerSecond": null,
+					"measured": false,
+					"basis": "GET /v1/models character_cost_multiplier 1, same as v4"
+				},
+				"eleven_multilingual_v2": {
+					"creditsPerChar": 0.44,
+					"creditsPerSecond": null,
+					"measured": false,
+					"basis": "GET /v1/models character_cost_multiplier 1, same as v4"
+				},
+				"eleven_v4_turbo": {
+					"creditsPerChar": 0.22,
+					"creditsPerSecond": null,
+					"measured": false,
+					"basis": "GET /v1/models model_rates.character_cost_multiplier = 0.5 x v4 (confirmed 2026-12-02)"
+				},
+				"eleven_flash_v2_5": {
+					"creditsPerChar": 0.22,
+					"creditsPerSecond": null,
+					"measured": false,
+					"basis": "GET /v1/models model_rates.character_cost_multiplier = 0.5 x v4 (confirmed 2026-12-02)"
+				},
+				"eleven_turbo_v2_5": {
+					"creditsPerChar": 0.22,
+					"creditsPerSecond": null,
+					"measured": false,
+					"basis": "GET /v1/models character_cost_multiplier 0.5 (deprecated model)"
+				},
+				"scribe_v3": {
+					"creditsPerChar": null,
+					"creditsPerSecond": 0.32,
+					"measured": true,
+					"basis": "34.8 s of audio -> 11 credits (character-cost headers), live evaluation 2026-12-02 (out/live-eval), cross-checked with GET /v1/user/subscription delta"
+				},
+				"music_v2_5": {
+					"creditsPerChar": null,
+					"creditsPerSecond": 13.75,
+					"measured": true,
+					"basis": "20 s -> 275 credits (no character-cost header; subscription delta), live evaluation 2026-12-02 (out/live-eval), cross-checked with GET /v1/user/subscription delta"
+				},
+				"eleven_text_to_sound_v3": {
+					"creditsPerChar": null,
+					"creditsPerSecond": 11.2,
+					"measured": true,
+					"basis": "2.5 s -> 28 credits (character-cost header), live evaluation 2026-12-02 (out/live-eval), cross-checked with GET /v1/user/subscription delta"
+				}
+			}
+		}
+	}
+}

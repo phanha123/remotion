@@ -1,0 +1,140 @@
+{
+	"$comment": "Default selection policy. Every field can be overridden by night-audio.config.json or the audio plan.",
+	"stages": {
+		"final": {
+			"default": [
+				"eleven_v4",
+				"eleven_v3",
+				"eleven_multilingual_v2",
+				"eleven_flash_v2_5"
+			],
+			"byLanguage": {}
+		},
+		"draft": {
+			"default": [
+				"eleven_flash_v2_5",
+				"eleven_v4_turbo",
+				"eleven_v4"
+			],
+			"byLanguage": {}
+		}
+	},
+	"fallbackLatin": "en",
+	"mixedScriptThreshold": 0.15,
+	"autoEmotion": false,
+	"chunkChars": 2500,
+	"sampleChars": 300,
+	"defaultVoiceSettings": {
+		"stability": 0.5,
+		"similarity_boost": 0.75
+	},
+	"conform": {
+		"leadPad": 0.06,
+		"tailPad": 0.14,
+		"nextGuard": 0.015,
+		"mergeGap": 0.35,
+		"maxPause": 1.2,
+		"speakerGap": 0.25,
+		"tempo": 1,
+		"maxStretch": 1.08,
+		"fadeIn": 0.012,
+		"fadeOut": 0.015,
+		"chain": "highpass=f=62,acompressor=threshold=0.125:ratio=2.1:attack=9:release=115,volume=0.93,alimiter=limit=0.78:level=0",
+		"sampleRate": 44100,
+		"bitrate": "192k",
+		"durationTolerance": 0.12
+	},
+	"captions": {
+		"startOffsetMs": -55,
+		"endHoldMs": 225,
+		"maxLinesPerCaption": 2,
+		"fold": true,
+		"paginate": true
+	},
+	"timeline": {
+		"fps": 24,
+		"leadFrames": 8,
+		"tailFrames": 12
+	},
+	"qa": {
+		"sttModel": "scribe_v3",
+		"maxInternalSilence": 1.2,
+		"minUnitsPerSecond": 0.4,
+		"maxSpeedRatio": 2.2
+	},
+	"sound": {
+		"$comment": "Cinematic bus levels: assets are loudness-normalized to their bus target before mixing, then ducked under narration with a sidechain compressor. SFX/music limits from the API docs (music: 5 min per the pricing page, the API allows 10). Gain = min(targetLufs - integrated, peakCeiling - truePeak): short SFX with silence have very low integrated loudness, so the peak ceiling prevents over-boosting.",
+		"models": {
+			"sfx": "eleven_text_to_sound_v3",
+			"music": "music_v2_5"
+		},
+		"outputFormat": "mp3_44100_192",
+		"sfxSeconds": {
+			"min": 0.5,
+			"max": 30
+		},
+		"musicMs": {
+			"min": 3000,
+			"max": 300000
+		},
+		"promptInfluence": 0.3,
+		"buses": {
+			"music": {
+				"targetLufs": -26,
+				"fadeMs": 1500,
+				"duck": {
+					"threshold": 0.03,
+					"ratio": 8,
+					"attack": 15,
+					"release": 350
+				},
+				"peakCeiling": -3
+			},
+			"air": {
+				"targetLufs": -34,
+				"fadeMs": 800,
+				"duck": {
+					"threshold": 0.03,
+					"ratio": 3,
+					"attack": 30,
+					"release": 600
+				},
+				"peakCeiling": -12
+			},
+			"fx": {
+				"targetLufs": -22,
+				"fadeMs": 8,
+				"duck": null,
+				"peakCeiling": -6
+			}
+		},
+		"busOfKind": {
+			"music": "music",
+			"ambience": "air",
+			"sfx": "fx"
+		},
+		"stem": {
+			"sampleRate": 48000,
+			"channels": 2,
+			"codec": "pcm_s16le",
+			"ext": "wav"
+		},
+		"master": {
+			"targetLufs": -14,
+			"truePeak": -1,
+			"lra": 11,
+			"tolerance": 1,
+			"sampleRate": 48000
+		},
+		"costFromSubscription": true
+	},
+	"dialogue": {
+		"$comment": "Text to Dialogue: one request per dialogue scene so turn-taking, overlaps and reactions sound natural. Docs: at most 10 distinct voices; keep requests under ~2,000 characters.",
+		"maxChars": 2000,
+		"maxVoices": 10,
+		"models": [
+			"eleven_v4",
+			"eleven_v3"
+		]
+	}
+}

@@ -1,0 +1,30 @@
+{
+	"$comment": "Free, offline ambience and texture recipes rendered with ffmpeg lavfi (no credits). {d} = duration in seconds. Output is normalized to 48 kHz stereo by the engine. Add recipes here or in night-audio.config.json -> procedural.",
+	"recipes": {
+		"room-tone": {
+			"kind": "ambience",
+			"tags": ["room", "interior", "silence", "tone"],
+			"graph": "anoisesrc=d={d}:c=brown:r=48000:a=0.06,highpass=f=40,lowpass=f=320"
+		},
+		"wind": {
+			"kind": "ambience",
+			"tags": ["wind", "exterior", "night", "forest"],
+			"graph": "anoisesrc=d={d}:c=pink:r=48000:a=0.45,bandpass=f=420:width_type=h:w=520,tremolo=f=0.13:d=0.7,lowpass=f=1800"
+		},
+		"rain": {
+			"kind": "ambience",
+			"tags": ["rain", "storm", "exterior", "water"],
+			"graph": "anoisesrc=d={d}:c=white:r=48000:a=0.2,highpass=f=1400,lowpass=f=9000,tremolo=f=6:d=0.18"
+		},
+		"low-drone": {
+			"kind": "music",
+			"tags": ["drone", "tension", "dark", "pad"],
+			"graph": "aevalsrc=0.16*sin(2*PI*55*t)+0.1*sin(2*PI*82.6*t)+0.06*sin(2*PI*110.3*t):d={d}:s=48000,tremolo=f=0.1:d=0.5,lowpass=f=700"
+		},
+		"night-insects": {
+			"kind": "ambience",
+			"tags": ["insects", "night", "crickets", "exterior"],
+			"graph": "sine=f=4300:d={d}:r=48000,volume=0.05,tremolo=f=19:d=0.95,tremolo=f=0.45:d=0.7,highpass=f=2500"
+		}
+	}
+}

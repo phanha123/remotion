@@ -1,0 +1,121 @@
+{
+	"$comment": "Per-language text, caption, lip-sync and QA profiles. Unknown codes fall back to `default` with a warning. Caption limits follow the Netflix Timed Text Style Guides unless the repo already had its own (vi, from create-night-story-video). qaScriptVariants: kana<->kanji spelling differences in STT output are not counted as errors (Japanese).",
+	"sources": {
+		"netflix": "https://partnerhelp.netflixstudios.com/hc/en-us/sections/203480497-Timed-Text-Style-Guides",
+		"vi": ".agents/skills/create-night-story-video/scripts/check-captions.mjs + lib/illustrated-story/episode.ts narratedPacing",
+		"sttAccuracy": "https://elevenlabs.io/docs/overview/capabilities/speech-to-text.md"
+	},
+	"scriptDefaults": {
+		"Hiragana": "ja",
+		"Katakana": "ja",
+		"Hangul": "ko",
+		"Han": "zh",
+		"Cyrillic": "ru",
+		"Thai": "th",
+		"Arabic": "ar",
+		"Devanagari": "hi",
+		"Hebrew": "he",
+		"Greek": "el",
+		"Bengali": "bn",
+		"Tamil": "ta",
+		"Georgian": "ka",
+		"Armenian": "hy"
+	},
+	"languages": {
+		"default": {
+			"name": "Generic",
+			"sttCodes": [],
+			"unit": "word",
+			"captionMaxCps": 17,
+			"captionMaxLineWidth": 42,
+			"captionMinMs": 833,
+			"vowels": "aeiouyàáâãäåèéêëìíîïòóôõöùúûüýÿ",
+			"qaMaxErrorRate": 0.1,
+			"qaScriptVariants": false
+		},
+		"vi": {
+			"name": "Tiếng Việt",
+			"sttCodes": [
+				"vie",
+				"vi"
+			],
+			"unit": "word",
+			"captionMaxCps": 20,
+			"captionMaxLineWidth": 55,
+			"captionMinMs": 833,
+			"vowels": "aăâeêioôơuưyàằầèềìòồờùừỳáắấéếíóốớúứýạặậẹệịọộợụựỵảẳẩẻểỉỏổởủửỷãẵẫẽễĩõỗỡũữỹ",
+			"qaMaxErrorRate": 0.05,
+			"qaScriptVariants": false
+		},
+		"en": {
+			"name": "English",
+			"sttCodes": [
+				"eng",
+				"en"
+			],
+			"unit": "word",
+			"captionMaxCps": 20,
+			"captionMaxLineWidth": 42,
+			"captionMinMs": 833,
+			"vowels": "aeiouy",
+			"qaMaxErrorRate": 0.05,
+			"qaScriptVariants": false
+		},
+		"ja": {
+			"name": "日本語",
+			"sttCodes": [
+				"jpn",
+				"ja"
+			],
+			"unit": "char",
+			"captionMaxCps": 4,
+			"captionMaxLineWidth": 26,
+			"captionMinMs": 833,
+			"vowels": "",
+			"qaMaxErrorRate": 0.08,
+			"qaScriptVariants": true
+		},
+		"zh": {
+			"name": "中文 (普通话)",
+			"sttCodes": [
+				"zho",
+				"cmn",
+				"zh"
+			],
+			"unit": "char",
+			"captionMaxCps": 9,
+			"captionMaxLineWidth": 32,
+			"captionMinMs": 833,
+			"vowels": "",
+			"qaMaxErrorRate": 0.12,
+			"qaScriptVariants": false
+		},
+		"yue": {
+			"name": "粵語",
+			"sttCodes": [
+				"yue"
+			],
+			"unit": "char",
+			"captionMaxCps": 9,
+			"captionMaxLineWidth": 32,
+			"captionMinMs": 833,
+			"vowels": "",
+			"qaMaxErrorRate": 0.15,
+			"qaScriptVariants": false
+		},
+		"ko": {
+			"name": "한국어",
+			"sttCodes": [
+				"kor",
+				"ko"
+			],
+			"unit": "word",
+			"captionMaxCps": 12,
+			"captionMaxLineWidth": 32,
+			"captionMinMs": 833,
+			"vowels": "",
+			"qaMaxErrorRate": 0.2,
+			"qaScriptVariants": false
+		}
+	}
+}

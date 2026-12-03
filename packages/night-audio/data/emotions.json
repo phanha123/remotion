@@ -1,0 +1,29 @@
+{
+	"$comment": "Canonical emotions -> v3/v4 audio tag + stability adjustment (lower stability = more expressive). Tags come from the official best-practices page; models without audio tags only receive the stability change. Whether English tags steer non-English speech equally well is not documented.",
+	"source": "https://elevenlabs.io/docs/overview/capabilities/text-to-speech/best-practices.md",
+	"emotions": {
+		"neutral": {"tag": null, "stabilityDelta": 0},
+		"warm": {"tag": "warmly", "stabilityDelta": -0.05},
+		"calm": {"tag": "calmly", "stabilityDelta": 0.1},
+		"solemn": {"tag": "solemnly", "stabilityDelta": 0.05},
+		"sad": {"tag": "sadly", "stabilityDelta": -0.1},
+		"crying": {"tag": "crying", "stabilityDelta": -0.2},
+		"tense": {"tag": "tense", "stabilityDelta": -0.1},
+		"fearful": {"tag": "fearfully", "stabilityDelta": -0.15},
+		"angry": {"tag": "angrily", "stabilityDelta": -0.2},
+		"shouting": {"tag": "shouting", "stabilityDelta": -0.25},
+		"excited": {"tag": "excited", "stabilityDelta": -0.15},
+		"curious": {"tag": "curious", "stabilityDelta": -0.05},
+		"sarcastic": {"tag": "sarcastic", "stabilityDelta": -0.1},
+		"whisper": {"tag": "whispers", "stabilityDelta": 0},
+		"sigh": {"tag": "sighs", "stabilityDelta": -0.05},
+		"laugh": {"tag": "laughs", "stabilityDelta": -0.15},
+		"hesitant": {"tag": "hesitantly", "stabilityDelta": -0.05}
+	},
+	"auto": {
+		"!": "excited",
+		"?": "curious",
+		"…": "hesitant",
+		"...": "hesitant"
+	}
+}

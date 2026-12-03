@@ -127,6 +127,12 @@ export type Scene<Id extends string = string> = {
 	durationFrames: number;
 	captions: Cue[];
 	voice: {file: string; from: number; frames: number} | null;
+	// Optional, written by the night-audio engine; absent in older recordings.
+	language?: string;
+	lines?: {id: string; speaker: string; startMs: number; endMs: number}[];
+	words?: {text: string; speaker: string; startMs: number; endMs: number}[];
+	/** Lip-sync keyframes per speaker, for motion.ts#talkSynced. */
+	mouth?: Record<string, {ms: number; open: number}[]>;
 };
 
 /** Narration schema, draft cut and cue helpers for one story. */
@@ -157,6 +163,29 @@ export const createTimeline = <Id extends string>(
 		voice: z
 			.object({file: z.string(), from: frame, frames: duration})
 			.nullable(),
+		// Optional engine extras (kept instead of stripped; older files omit them).
+		language: z.string().optional(),
+		lines: z
+			.array(
+				z.object({id: z.string(), speaker: z.string(), startMs: ms, endMs: ms}),
+			)
+			.optional(),
+		words: z
+			.array(
+				z.object({
+					text: z.string(),
+					speaker: z.string(),
+					startMs: ms,
+					endMs: ms,
+				}),
+			)
+			.optional(),
+		mouth: z
+			.record(
+				z.string(),
+				z.array(z.object({ms, open: z.number().min(0).max(1)})),
+			)
+			.optional(),
 	});
 	// A recording is used only when it matches the current script exactly:
 	// same scenes in order, same text per cue, voice inside its scene.
