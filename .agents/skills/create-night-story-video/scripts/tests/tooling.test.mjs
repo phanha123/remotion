@@ -431,6 +431,15 @@ test('new-episode tạo khung 1024×576 có kế hoạch góc máy và chặn ph
 	assert.match(read('story.ts'), /'yard\.low',\s+'Trung thấp nhìn lên/);
 	assert.match(read('Yard.tsx'), /CameraRig/);
 	assert.match(read('Yard.tsx'), /mouth: place\.silhouette \? 0 : talk/);
+	// lip-sync follows night-audio mouth data, falling back to talk() in drafts
+	assert.match(read('Yard.tsx'), /talkSynced\(t, mouth, speech, seed\)/);
+	assert.match(read('Yard.tsx'), /mouth=\{scene\.mouth\?\.\[voices\.lead\]\}/);
+	const soundPlan = JSON.parse(read('sound-plan.json'));
+	assert.equal(soundPlan.episode, 'den-dau');
+	assert.equal(soundPlan.assets.air.source, 'procedural');
+	assert.match(read('README.md'), /from-story .*story\.ts --episode den-dau/);
+	assert.match(read('README.md'), /ELEVENLABS_VOICE_ID/);
+	assert.match(read('README.md'), /--confirm-spend/);
 	assert.doesNotMatch(read('Film.tsx'), /TaySon/);
 	const again = cli('new-episode', ...args);
 	assert.equal(again.status, 2);

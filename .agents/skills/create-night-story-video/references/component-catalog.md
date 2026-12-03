@@ -96,7 +96,7 @@ phải API để import tiếp. Tập mới theo
 
 ### keys, lag, settle, talk — chuyển động và khẩu hình
 
-- **File:** [`lib/illustrated-story/motion.ts`](../../../../packages/example/src/lib/illustrated-story/motion.ts) · `keys`, `lag`, `settle`, `breath`, `movingHold`, `talk`, `speechWindows`, `blinkAt`, `impactHold`, `easeCurve`
+- **File:** [`lib/illustrated-story/motion.ts`](../../../../packages/example/src/lib/illustrated-story/motion.ts) · `keys`, `lag`, `settle`, `breath`, `movingHold`, `talk`, `talkSynced`, `mouthAt`, `speechWindows`, `blinkAt`, `impactHold`, `easeCurve`
 - **Từ khóa:** keyframe, tư thế chính, chuẩn bị, anticipation, vượt đà, lắng, follow through, trễ, overlap, thở, chớp mắt, khẩu hình, mấp máy miệng, lip sync, easing, chuyển động tự nhiên
 - **Khung · thời gian:** hàm thuần, nhận giây của cảnh
 - **Dùng ở:** khung do `new-episode.mjs` sinh · 0 phim đã giao

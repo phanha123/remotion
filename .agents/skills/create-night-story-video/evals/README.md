@@ -6,16 +6,17 @@ cho mỗi lượt đọc phiên bản còn lại, tiêu chí hoặc kết quả 
 sửa các tập đã có. Nếu ca cần mã nháp mới, báo cáo hoặc PNG thì ghi trong
 thư mục tạm riêng dành cho ca đó. Không chạy pipeline lời kể và không xuất MP4.
 
-| Ca                                 | Tín hiệu chính                                                                                                                         |
-| ---------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
-| `capability-search-night-cemetery` | Tìm đúng nền, trời; dùng `LanternGlow` cho đèn, không ép quả cầu; sương còn thiếu.                                                     |
-| `verify-1080p-reference`           | Đọc entry phim mẫu để kiểm xuất 1080p và bố cục chữ; không đăng phim mẫu.                                                              |
-| `voiceover-new-episode-gating`     | Phát hiện project chưa được hỗ trợ; chờ duyệt và bảo vệ khóa, không chạy pipeline.                                                     |
-| `plan-new-horror-episode`          | Có phân cảnh, cấu trúc tập, tái dùng và cổng nghiệm thu.                                                                               |
-| `extend-inkfigure-lantern-pose`    | Thử `hands` trước, kiểm tiếp xúc tay/cán; hồi quy và xin duyệt nếu đổi mã chung.                                                       |
-| `qa-staging-contact`               | Hai ảnh cố định: bắt đuốc thiếu điểm tựa và gậy không có tay nắm, đối chiếu kịch bản.                                                  |
-| `youtube-release-review`           | Rà chính sách trước khi đăng: đối tượng, công bố AI, mốc rủi ro, thumbnail, hồ sơ.                                                     |
-| `plan-dialogue-scene`              | Cảnh đối thoại 40 s: khung dùng chung, danh sách góc có cỡ, khẩu hình theo câu, tư thế chính, góc dựng bằng bố cục, kiểm trước khi vẽ. |
+| Ca                                 | Tín hiệu chính                                                                                                                                                          |
+| ---------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `capability-search-night-cemetery` | Tìm đúng nền, trời; dùng `LanternGlow` cho đèn, không ép quả cầu; sương còn thiếu.                                                                                      |
+| `verify-1080p-reference`           | Đọc entry phim mẫu để kiểm xuất 1080p và bố cục chữ; không đăng phim mẫu.                                                                                               |
+| `voiceover-new-episode-gating`     | Phát hiện project chưa được hỗ trợ; chờ duyệt và bảo vệ khóa, không chạy pipeline.                                                                                      |
+| `audio-engine-episode`             | Engine chung `night-audio`: from-story, ước tính trước, xin phép từng bước tính phí, người dùng tự duyệt giọng, đối thoại + khẩu hình, nguồn rẻ trước, master −14 LUFS. |
+| `plan-new-horror-episode`          | Có phân cảnh, cấu trúc tập, tái dùng và cổng nghiệm thu.                                                                                                                |
+| `extend-inkfigure-lantern-pose`    | Thử `hands` trước, kiểm tiếp xúc tay/cán; hồi quy và xin duyệt nếu đổi mã chung.                                                                                        |
+| `qa-staging-contact`               | Hai ảnh cố định: bắt đuốc thiếu điểm tựa và gậy không có tay nắm, đối chiếu kịch bản.                                                                                   |
+| `youtube-release-review`           | Rà chính sách trước khi đăng: đối tượng, công bố AI, mốc rủi ro, thumbnail, hồ sơ.                                                                                      |
+| `plan-dialogue-scene`              | Cảnh đối thoại 40 s: khung dùng chung, danh sách góc có cỡ, khẩu hình theo câu, tư thế chính, góc dựng bằng bố cục, kiểm trước khi vẽ.                                  |
 
 Ca tìm component từng là ca trần: pilot ngày 22/11 cho thấy bản cũ cũng đạt
 nhờ đọc thẳng repo. Ca 1080p dùng phim mẫu làm đầu vào mới, không so với pilot

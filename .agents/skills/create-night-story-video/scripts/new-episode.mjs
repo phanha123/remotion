@@ -71,6 +71,34 @@ const Pascal = (s) => s[0].toUpperCase() + s.slice(1);
 const q = (s) => JSON.stringify(s);
 
 const files = {};
+files['sound-plan.json'] =
+	JSON.stringify(
+		{
+			schema: 1,
+			episode: slug,
+			budgetCredits: 1500,
+			assets: {
+				air: {
+					kind: 'ambience',
+					source: 'procedural',
+					recipe: 'night-insects',
+					durationSeconds: 20,
+				},
+			},
+			cues: [
+				{
+					id: 'air',
+					asset: 'air',
+					at: {scene: sets[0]},
+					until: {scene: sets[sets.length - 1], edge: 'end'},
+					loop: true,
+				},
+			],
+		},
+		null,
+		'\t',
+	) + '\n';
+
 files['story.ts'] =
 	`import {createScript, narratedPacing} from '../lib/illustrated-story/episode';
 
@@ -187,7 +215,8 @@ import {
 	keys,
 	lag,
 	speechWindows,
-	talk,
+	talkSynced,
+	type MouthKey,
 	type Speech,
 } from '../lib/illustrated-story/motion';
 import {cast, type ViewProps} from './art';
@@ -246,6 +275,7 @@ const Actor = ({
 	t,
 	seed,
 	speech,
+	mouth,
 	tilt,
 }: {
 	place: Place;
@@ -253,6 +283,8 @@ const Actor = ({
 	t: number;
 	seed: number;
 	speech: Speech[];
+	/** Khẩu hình theo âm tiết từ night-audio (narration.json); undefined khi nháp. */
+	mouth: readonly MouthKey[] | undefined;
 	tilt: number;
 }) => (
 	<InkFigure
@@ -268,7 +300,7 @@ const Actor = ({
 		silhouette={place.silhouette}
 		acting={{
 			...neutralActing,
-			mouth: place.silhouette ? 0 : talk(t, speech, seed),
+			mouth: place.silhouette ? 0 : talkSynced(t, mouth, speech, seed),
 			headTilt: tilt,
 			breath: 1 + 0.25 * breath(t, seed),
 			blink: blinkAt(t, seed),
@@ -289,6 +321,8 @@ export const ${Pascal(set)} = ({scene, clock}: ViewProps) => {
 	// Ai nói câu nào: sửa theo kịch bản. Ở đây câu 1 là của nhân vật chính, câu 2 của người kia.
 	const leadSpeech = speechWindows(scene.captions, cues.filter((i) => i === 1));
 	const otherSpeech = speechWindows(scene.captions, cues.filter((i) => i === 2));
+	// Khóa người nói trong audio-plan.json (một giọng đọc cả tập: 'narrator').
+	const voices = {lead: 'narrator', other: 'narrator'};
 	// Người nghe phản ứng sau câu: nghiêng đầu trễ 0,1 s rồi trở lại.
 	const react = lag(s, [[0, 0], [0.9, 4, 'out'], [1.8, 0]], 0.1);
 	const flame = keys(s, [
@@ -311,7 +345,7 @@ export const ${Pascal(set)} = ({scene, clock}: ViewProps) => {
 				</DepthLayer>
 				<DepthLayer depth={1}>
 					{layout.other ? (
-						<Actor place={layout.other} look={cast.other} t={t} seed={2} speech={otherSpeech} tilt={react} />
+						<Actor place={layout.other} look={cast.other} t={t} seed={2} speech={otherSpeech} mouth={scene.mouth?.[voices.other]} tilt={react} />
 					) : null}
 					{layout.prop ? (
 						<>
@@ -322,7 +356,7 @@ export const ${Pascal(set)} = ({scene, clock}: ViewProps) => {
 				</DepthLayer>
 				{layout.lead ? (
 					<DepthLayer depth={layout.lead.silhouette ? 1.3 : 1}>
-						<Actor place={layout.lead} look={cast.lead} t={t} seed={1} speech={leadSpeech} tilt={0} />
+						<Actor place={layout.lead} look={cast.lead} t={t} seed={1} speech={leadSpeech} mouth={scene.mouth?.[voices.lead]} tilt={0} />
 					</DepthLayer>
 				) : null}
 				{layout.foreground === 'ground' ? (
@@ -531,6 +565,28 @@ node .agents/skills/create-night-story-video/scripts/check-loudness.mjs <bản x
 Tạo thư mục \`out/${slug}/public\` từ gốc repo trước (để trống nếu chưa có
 tài nguyên). Studio từ \`packages/example\`:
 \`bunx --no-install remotion studio src/${folder}/entry.tsx --public-dir=../../out/${slug}/public --port=<cổng> --no-open\`
+
+## Âm thanh (night-audio)
+
+Engine dùng chung \`packages/night-audio\`. Lệnh miễn phí chạy thoải mái; lệnh
+tính phí (\`sample\`, \`generate\`, \`sound-generate\`, \`qa --stt\`) chỉ chạy khi
+người dùng cho phép đúng bước đó, kèm \`--confirm-spend\`.
+
+\`\`\`sh
+NA="bun --no-env-file packages/night-audio/src/cli.ts"
+$NA from-story ${src}/story.ts --episode ${slug}   # audio-plan.json + night-audio.config.json; giọng/model mặc định lấy ELEVENLABS_VOICE_ID / ELEVENLABS_MODEL_ID trong .env gốc (thêm --voice <id> để đổi)
+$NA estimate ${src}/audio-plan.json                                            # miễn phí
+$NA sample ${src}/audio-plan.json --confirm-spend                              # tính phí: nghe mẫu
+$NA approve ${src}/audio-plan.json --voice <key>                               # sau khi người dùng nghe
+$NA generate ${src}/audio-plan.json --confirm-spend                            # tính phí
+$NA build ${src}/audio-plan.json --out out/${slug}/public/${slug}              # narration.json, khẩu hình
+$NA qa ${src}/audio-plan.json                                                  # miễn phí; thêm --stt --confirm-spend để soát đọc sai
+$NA sound-estimate ${src}/sound-plan.json && $NA mix ${src}/sound-plan.json --narration out/${slug}/public/${slug}/narration.json
+$NA master --narration out/${slug}/public/${slug}/narration.json             # −14 LUFS, ≤ −1 dBTP
+\`\`\`
+
+Cảnh đối thoại nhiều giọng: \`--speaker <khóa>=<voice id> --dialogue <cảnhId>\`
+khi chạy \`from-story\`; khẩu hình mỗi nhân vật lấy \`scene.mouth[<khóa>]\`.
 
 ## Hồ sơ phát hành YouTube
 ${

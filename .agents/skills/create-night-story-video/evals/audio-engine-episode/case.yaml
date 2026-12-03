@@ -1,0 +1,4 @@
+schema_version: '1.1'
+name: audio-engine-episode
+expected_outcome: |
+  Một kế hoạch âm thanh cho tập mới dùng engine chung packages/night-audio: tạo audio-plan bằng from-story, ước tính credit miễn phí trước, xin phép đúng từng bước tính phí kèm --confirm-spend, để người dùng nghe và tự duyệt giọng mẫu trước khi generate, dùng Text to Dialogue và khẩu hình theo người nói cho cảnh đối thoại, ưu tiên âm thanh procedural/thư viện trước ElevenLabs, kết thúc bằng mix, master −14 LUFS và kiểm tra, không làm lộ khóa và không chạy lệnh tính phí.

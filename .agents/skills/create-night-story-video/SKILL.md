@@ -191,18 +191,32 @@ sau rất tốn. Bằng chứng và mốc ở [hồ sơ Tây Sơn §11–12](ref
 ## 7. Âm thanh và lời kể
 
 - Ưu tiên giọng người dùng cung cấp hoặc đã duyệt.
-- **Trạng thái pipeline ElevenLabs (22/11/2026):** `scripts/voiceover/elevenlabs.ts`
-  và `publish-tay-son.ts` import `TaySon/story.ts`, `TaySon/narration.ts` đã bị
-  xóa, nên không chạy được, kể cả `--dry-run`. Đừng thử chạy và đừng tự sửa.
-  Báo người dùng; sửa pipeline là thay đổi chạm nhiều phim, cần duyệt riêng.
-- Khi pipeline chạy được, theo [quy trình voiceover](../../../packages/example/scripts/voiceover/README.md):
-  `--dry-run` trước; `--sample --confirm-spend` và `--generate --confirm-spend`
-  chỉ khi người dùng cho phép đúng bước đó; khóa không vào bundle hay public dir.
-- Bản thu đã tạo: xuất bản thu đã duyệt từ cache bằng script offline theo
-  [bản thiết kế](references/episode-blueprint.md), không gọi API.
-- Nhạc nền và hiệu ứng: tạo offline, ghi nguồn
-  vào README. Nhạc giảm khi có lời kể; thẻ tựa và kết không có lời kể; hiệu ứng
-  neo vào mốc câu qua `cueFrame`.
+- **Tập mới dùng engine chung [`packages/night-audio`](../../../packages/night-audio/README.md)**
+  (lệnh đầy đủ trong README tập do `new-episode.mjs` tạo). Thứ tự:
+  `from-story` → `estimate` → `sample` → người dùng nghe → `approve` →
+  `generate` → `build` → `qa` → `sound-estimate`/`mix` → `master`.
+  - Lệnh tính phí (`sample`, `generate`, `sound-generate`, `qa --stt`) chỉ chạy
+    khi người dùng cho phép **đúng bước đó**, kèm `--confirm-spend`; ngân sách là
+    `budgetCredits` trong plan. Báo số credit `estimate` trước khi xin phép.
+  - Không tự `approve` giọng thay người dùng: họ phải nghe mẫu trước.
+  - Khóa chỉ nằm trong `.env` gốc; engine không đưa khóa vào log, cache hay public.
+    Test của engine chạy không khóa, không mạng (`bun run test`).
+  - `from-story` giữ nguyên chữ phụ đề, thẻ im tiếng và tail của từng beat, nên
+    `narration.json` qua `createTimeline(story).narrationSchema`. Câu `[NHÁP]` bị chặn.
+  - Cảnh đối thoại nhiều giọng: `--speaker <khóa>=<voice id> --dialogue <cảnh>`
+    (Text to Dialogue, ≤ 10 giọng). Khẩu hình: `talkSynced(t, scene.mouth?.[khóa], speech, seed)`
+    trong `motion.ts`; thiếu dữ liệu thì tự về `talk()`.
+  - `qa` miễn phí soát căn chỉnh; `qa --stt` bắt đọc sai, thiếu, thừa, lặp. Lỗi
+    phát âm tên riêng sửa bằng `lexicons`/`textRules` trong plan, không sửa phụ đề.
+- **Tập cũ (Tây Sơn 01–10):** giữ script riêng của từng tập; xuất bản thu đã duyệt
+  từ cache bằng script offline theo [bản thiết kế](references/episode-blueprint.md),
+  không gọi API. Pipeline cũ `scripts/voiceover/elevenlabs.ts` đã hỏng và ngừng dùng;
+  đừng chạy, đừng sửa.
+- Nhạc nền, không khí, hiệu ứng: `sound-plan.json` của tập. Nguồn rẻ trước:
+  `procedural` (miễn phí) → `file`/`library` (dùng lại) → `elevenlabs` (tính phí,
+  cache vĩnh viễn). Engine chuẩn hóa từng nguồn theo bus, giảm nhạc khi có lời kể;
+  thẻ tựa và kết không có lời kể; hiệu ứng neo vào câu (`{"line": "<id>"}`).
+  Ghi nguồn và giấy phép vào README.
 - **Dã Sử Quán — tập mới:** Chân thẻ tựa và thẻ kết ghi đúng
   **“Lịch sử giả tưởng · Sản phẩm sáng tạo của Dã Sử Quán”**. Không chèn thông tin
   giọng AI vào hình, phụ đề hay thẻ chữ; nếu bản đăng dùng giọng AI, ghi trong
