@@ -4,19 +4,27 @@ import React, {
 	useEffect,
 	useLayoutEffect,
 	useMemo,
+	useRef,
 	useState,
 } from 'react';
 import {getBrowserStudioOperations} from '../helpers/browser-studio-operations';
 import {canShowUpdates} from '../helpers/can-show-updates';
 import {StudioServerConnectionCtx} from '../helpers/client-id';
 import {
+	SELECTED_BACKGROUND,
+	TIMELINE_BACKGROUND_COLOR,
+	TRANSPARENT,
+} from '../helpers/colors';
+import {
 	canEditStudioConfig,
 	getAvailableSettingsTabs,
 	getSafeSettingsTab,
 	type SettingsTab,
 } from '../helpers/settings-tab-availability';
+import {getStudioAskAIEnabled} from '../helpers/studio-runtime-config';
+import {getStudioExperimentalNewLayout} from '../helpers/studio-runtime-config';
+import {useBreakpoint} from '../helpers/use-breakpoint';
 import {AppsIcon} from '../icons/apps';
-import {BrowseElementsIcon} from '../icons/browse-elements';
 import {CloudDownloadIcon} from '../icons/cloud-download';
 import {KeyboardIcon} from '../icons/keyboard';
 import {LicenseIcon} from '../icons/license';
@@ -25,16 +33,12 @@ import {PackageIcon} from '../icons/package';
 import {RemotionTriangleIcon} from '../icons/remotion-triangle';
 import {SkillsIcon} from '../icons/skills';
 import {FilmIcon} from '../icons/video';
-import {SetSelectedModalContext} from '../state/modals';
 import {DefaultEditorSettings} from './ConfigureDefaultEditorModal';
 import {LicenseSettings} from './ConfigureLicenseModal';
-import {ElementLibrariesSettings} from './ElementLibrariesSettings';
 import {InstallPackageSettings} from './InstallPackage';
 import {KeyboardShortcutsSettings} from './KeyboardShortcutsSettings';
 import {VERTICAL_SCROLLBAR_CLASSNAME} from './Menu/is-menu-item';
-import {ModalHeader} from './ModalHeader';
 import {ModelsSettings} from './ModelsSettings';
-import {DismissableModal} from './NewComposition/DismissableModal';
 import {RenderingSettings} from './RenderingSettings';
 import {
 	horizontalLayout,
@@ -43,22 +47,39 @@ import {
 	iconContainer,
 	leftSidebar,
 	optionsPanel,
-	outerModalStyle,
 } from './RenderModal/render-modals';
+import {getSettingDomId} from './settings-catalog';
+import type {
+	RenderingSettingsDisplayState,
+	SettingsSearchTarget,
+} from './settings-search';
+import {getSettingsSearchEntries} from './settings-search';
 import {useSettings} from './SettingsContext';
 import {SettingsModalFooter} from './SettingsModalFooter';
+import {SettingsSearch} from './SettingsSearch';
 import {SkillsSettings} from './SkillsSettings';
+import {StudioPanel} from './StudioPanel';
 import {StudioSettings} from './StudioSettings';
-import {VerticalTab} from './Tabs/vertical';
+import {compactTabBreakpoint, VerticalTab} from './Tabs/vertical';
 import {UpdatesSettings} from './UpdatesSettings';
 import {useUpdateStatus} from './UpdateStatusContext';
+import {WorkspaceCorners} from './WorkspaceCorners';
 
 const hiddenPanel: React.CSSProperties = {
 	display: 'none',
 };
 
-const settingsOptionsPanel: React.CSSProperties = {
+const settingsPanel: React.CSSProperties = {
 	...optionsPanel,
+	alignContent: 'start',
+	display: 'grid',
+	gridTemplateColumns: 'minmax(0, 700px)',
+	justifyContent: 'center',
+	paddingTop: 16,
+};
+
+const settingsOptionsPanel: React.CSSProperties = {
+	...settingsPanel,
 	boxSizing: 'border-box',
 	paddingBottom: 16,
 };
@@ -66,6 +87,27 @@ const settingsOptionsPanel: React.CSSProperties = {
 const settingsLeftSidebar: React.CSSProperties = {
 	...leftSidebar,
 	paddingLeft: 8,
+};
+
+const workspaceSidebar: React.CSSProperties = {
+	...settingsLeftSidebar,
+	backgroundColor: TIMELINE_BACKGROUND_COLOR,
+	overflowY: 'auto',
+	scrollbarGutter: 'auto',
+};
+
+const workspaceDetails: React.CSSProperties = {
+	display: 'flex',
+	flexDirection: 'column',
+	flex: 1,
+	minWidth: 0,
+	minHeight: 0,
+	position: 'relative',
+};
+
+const settingsTab: React.CSSProperties = {
+	...horizontalTab,
+	width: 206,
 };
 
 const appsIcon: React.CSSProperties = {
@@ -88,29 +130,14 @@ const keyboardIcon: React.CSSProperties = {
 	width: 16,
 };
 
-const elementsIcon: React.CSSProperties = {
-	...icon,
-	flexShrink: 0,
-	height: 22,
-	width: 22,
-};
-
-const elementsIconContainer: React.CSSProperties = {
-	...iconContainer,
-	flexShrink: 0,
-	height: 22,
-	marginLeft: -2,
-	marginRight: 6,
-	width: 22,
-};
-
 export const SettingsModal: React.FC<{
-	readonly initialStudioPane: 'elements' | 'general' | null;
 	readonly initialTab: SettingsTab;
 	readonly initialPublicLicenseKey: string | null;
-}> = ({initialPublicLicenseKey, initialStudioPane, initialTab}) => {
-	const {setSelectedModal} = useContext(SetSelectedModalContext);
-	const {setPublicLicenseKey} = useSettings();
+}> = ({initialPublicLicenseKey, initialTab}) => {
+	const isCompact = useBreakpoint(compactTabBreakpoint);
+	const experimentalLayout = getStudioExperimentalNewLayout();
+	const {setPublicLicenseKey, renderDefaults, studioRuntimeConfig, revision} =
+		useSettings();
 	const {previewServerState} = useContext(StudioServerConnectionCtx);
 	const isBrowserStudio = getBrowserStudioOperations() !== null;
 	const {upgradeState} = useUpdateStatus();
@@ -143,18 +170,57 @@ export const SettingsModal: React.FC<{
 		[isBrowserStudio, packageManager, previewServerConnected, showUpdates],
 	);
 	const safeInitialTab = getSafeSettingsTab(initialTab, availableTabs);
+	const [renderingState, setRenderingState] =
+		useState<RenderingSettingsDisplayState>(() => ({
+			codec: renderDefaults?.configFileRenderDefaults?.codec ?? null,
+			qualityMode:
+				(renderDefaults?.videoBitrate ?? null) === null ? 'crf' : 'bitrate',
+		}));
+	const [shortcutsEnabled, setShortcutsEnabled] = useState(
+		() =>
+			studioRuntimeConfig?.configFileStudioSettings
+				?.keyboardShortcutsEnabled !== false,
+	);
+	useEffect(() => {
+		if (renderDefaults !== null) {
+			setRenderingState({
+				codec: renderDefaults.configFileRenderDefaults?.codec ?? null,
+				qualityMode: renderDefaults.videoBitrate === null ? 'crf' : 'bitrate',
+			});
+		}
+	}, [renderDefaults, revision]);
+	useEffect(() => {
+		if (studioRuntimeConfig !== null) {
+			setShortcutsEnabled(
+				studioRuntimeConfig.configFileStudioSettings
+					?.keyboardShortcutsEnabled !== false,
+			);
+		}
+	}, [studioRuntimeConfig, revision]);
+	const askAIEnabled = getStudioAskAIEnabled();
+	const searchEntries = useMemo(
+		() =>
+			getSettingsSearchEntries({
+				availableTabs,
+				renderingState,
+				shortcutsEnabled,
+				askAIEnabled,
+			}),
+		[availableTabs, renderingState, shortcutsEnabled, askAIEnabled],
+	);
 	const [tab, setTab] = useState<SettingsTab>(safeInitialTab);
-	const [studioPane, setStudioPane] = useState<'general' | 'elements'>(
-		initialStudioPane ?? 'general',
+	const panels = useRef<HTMLDivElement>(null);
+	const revealAnimation = useRef<Animation | null>(null);
+	const [searchTarget, setSearchTarget] = useState<SettingsSearchTarget | null>(
+		null,
 	);
 	const [openedTabs, setOpenedTabs] = useState<SettingsTab[]>([safeInitialTab]);
 	const [packagesFooterContainer, setPackagesFooterContainer] =
 		useState<HTMLDivElement | null>(null);
 
-	const dismiss = useCallback(() => {
-		setSelectedModal(null);
-	}, [setSelectedModal]);
 	const selectTab = useCallback((newTab: SettingsTab) => {
+		setSearchTarget(null);
+		revealAnimation.current?.cancel();
 		setTab(newTab);
 		setOpenedTabs((currentOpenedTabs) => {
 			if (currentOpenedTabs.includes(newTab)) {
@@ -164,6 +230,101 @@ export const SettingsModal: React.FC<{
 			return [...currentOpenedTabs, newTab];
 		});
 	}, []);
+	const navigateToSetting = useCallback(
+		(target: SettingsSearchTarget) => {
+			if (
+				!searchEntries.some(
+					(entry) => entry.id === target.id && entry.tab === target.tab,
+				)
+			)
+				return;
+			selectTab(target.tab);
+			setSearchTarget(target);
+		},
+		[searchEntries, selectTab],
+	);
+	useEffect(() => () => revealAnimation.current?.cancel(), []);
+	useLayoutEffect(() => {
+		const root = panels.current;
+		if (searchTarget === null || root === null || tab !== searchTarget.tab)
+			return;
+		if (
+			!searchEntries.some(
+				(entry) =>
+					entry.id === searchTarget.id && entry.tab === searchTarget.tab,
+			)
+		) {
+			setSearchTarget(null);
+			return;
+		}
+
+		let cancelled = false;
+		const cancelPendingReveal = () => {
+			cancelled = true;
+			observer.disconnect();
+			setSearchTarget(null);
+		};
+
+		const reveal = () => {
+			if (cancelled) return false;
+			const element = root.querySelector<HTMLElement>(
+				`[id="${getSettingDomId(searchTarget.id)}"]`,
+			);
+			if (element === null) return false;
+			cancelPendingReveal();
+			if (searchTarget.id.startsWith('tab-')) element.scrollTop = 0;
+			element.scrollIntoView({
+				block: searchTarget.id.startsWith('tab-') ? 'start' : 'center',
+			});
+			const controls =
+				element.querySelector('[data-setting-control]') ?? element;
+			const control = searchTarget.focusControl
+				? controls.querySelector<HTMLElement>(
+						'input:not(:disabled), button:not(:disabled), select:not(:disabled), [tabindex="0"]',
+					)
+				: null;
+			(control ?? element).focus({preventScroll: true});
+			const reduceMotion = window.matchMedia(
+				'(prefers-reduced-motion: reduce)',
+			).matches;
+			const highlight = {
+				backgroundColor: SELECTED_BACKGROUND,
+				borderRadius: '6px',
+			};
+			revealAnimation.current?.cancel();
+			revealAnimation.current = element.animate(
+				[
+					{...highlight, offset: 0},
+					{...highlight, offset: 0.6},
+					{
+						...highlight,
+						backgroundColor: reduceMotion ? SELECTED_BACKGROUND : TRANSPARENT,
+						offset: 1,
+					},
+				],
+				{
+					duration: 1800,
+				},
+			);
+			return true;
+		};
+
+		const observer = new MutationObserver(reveal);
+		if (!reveal()) {
+			observer.observe(root, {childList: true, subtree: true});
+			document.addEventListener('pointerdown', cancelPendingReveal, true);
+			document.addEventListener('keydown', cancelPendingReveal, true);
+			document.addEventListener('focusin', cancelPendingReveal, true);
+		}
+
+		return () => {
+			cancelled = true;
+			observer.disconnect();
+			document.removeEventListener('pointerdown', cancelPendingReveal, true);
+			document.removeEventListener('keydown', cancelPendingReveal, true);
+			document.removeEventListener('focusin', cancelPendingReveal, true);
+		};
+	}, [searchEntries, searchTarget, tab]);
 	useLayoutEffect(() => {
 		const safeTab = getSafeSettingsTab(tab, availableTabs);
 		if (safeTab !== tab) {
@@ -174,20 +335,150 @@ export const SettingsModal: React.FC<{
 		setPublicLicenseKey(initialPublicLicenseKey);
 	}, [initialPublicLicenseKey, setPublicLicenseKey]);
 
+	const details = (
+		<>
+			{availableTabs.includes('packages') && openedTabs.includes('packages') ? (
+				<div
+					id={getSettingDomId('tab-packages')}
+					tabIndex={-1}
+					style={tab === 'packages' ? settingsPanel : hiddenPanel}
+					className={VERTICAL_SCROLLBAR_CLASSNAME}
+				>
+					<InstallPackageSettings
+						footerContainer={packagesFooterContainer}
+						packageManager={packageManager}
+					/>
+				</div>
+			) : null}
+			{availableTabs.includes('apps') && openedTabs.includes('apps') ? (
+				<div
+					style={tab === 'apps' ? settingsOptionsPanel : hiddenPanel}
+					id={getSettingDomId('tab-apps')}
+					tabIndex={-1}
+					className={VERTICAL_SCROLLBAR_CLASSNAME}
+				>
+					<DefaultEditorSettings />
+				</div>
+			) : null}
+			{availableTabs.includes('models') && openedTabs.includes('models') ? (
+				<div
+					style={tab === 'models' ? settingsOptionsPanel : hiddenPanel}
+					id={getSettingDomId('tab-models')}
+					tabIndex={-1}
+					className={VERTICAL_SCROLLBAR_CLASSNAME}
+				>
+					<ModelsSettings />
+				</div>
+			) : null}
+			{availableTabs.includes('license') && openedTabs.includes('license') ? (
+				<div
+					style={tab === 'license' ? settingsOptionsPanel : hiddenPanel}
+					id={getSettingDomId('tab-license')}
+					tabIndex={-1}
+					className={VERTICAL_SCROLLBAR_CLASSNAME}
+				>
+					<LicenseSettings />
+				</div>
+			) : null}
+			{availableTabs.includes('skills') && openedTabs.includes('skills') ? (
+				<div
+					style={tab === 'skills' ? settingsOptionsPanel : hiddenPanel}
+					id={getSettingDomId('tab-skills')}
+					tabIndex={-1}
+					className={VERTICAL_SCROLLBAR_CLASSNAME}
+				>
+					<SkillsSettings />
+				</div>
+			) : null}
+			{openedTabs.includes('shortcuts') ? (
+				<div
+					style={tab === 'shortcuts' ? settingsOptionsPanel : hiddenPanel}
+					id={getSettingDomId('tab-shortcuts')}
+					tabIndex={-1}
+					className={VERTICAL_SCROLLBAR_CLASSNAME}
+				>
+					<KeyboardShortcutsSettings
+						enabled={shortcutsEnabled}
+						setEnabled={setShortcutsEnabled}
+					/>
+				</div>
+			) : null}
+			{availableTabs.includes('rendering') &&
+			openedTabs.includes('rendering') ? (
+				<div
+					style={tab === 'rendering' ? settingsOptionsPanel : hiddenPanel}
+					id={getSettingDomId('tab-rendering')}
+					tabIndex={-1}
+					className={VERTICAL_SCROLLBAR_CLASSNAME}
+				>
+					<RenderingSettings
+						displayState={renderingState}
+						setDisplayState={setRenderingState}
+					/>
+				</div>
+			) : null}
+			{availableTabs.includes('studio') && openedTabs.includes('studio') ? (
+				<div
+					style={tab === 'studio' ? settingsOptionsPanel : hiddenPanel}
+					id={getSettingDomId('tab-studio')}
+					tabIndex={-1}
+					className={VERTICAL_SCROLLBAR_CLASSNAME}
+				>
+					<StudioSettings />
+				</div>
+			) : null}
+			{availableTabs.includes('updates') && openedTabs.includes('updates') ? (
+				<div
+					style={tab === 'updates' ? settingsOptionsPanel : hiddenPanel}
+					id={getSettingDomId('tab-updates')}
+					tabIndex={-1}
+					className={VERTICAL_SCROLLBAR_CLASSNAME}
+				>
+					<UpdatesSettings />
+				</div>
+			) : null}
+		</>
+	);
+	const footer =
+		tab === 'packages' ? (
+			<div ref={setPackagesFooterContainer} />
+		) : !canEditConfig ||
+		  tab === 'models' ||
+		  tab === 'updates' ||
+		  tab === 'skills' ? null : (
+			<SettingsModalFooter showLicenseFaq={tab === 'license'} />
+		);
+
 	return (
-		<DismissableModal panelStyle={outerModalStyle}>
+		<StudioPanel
+			placement={experimentalLayout ? 'workspace' : 'fullscreen'}
+			ariaLabel="Settings"
+			headerContent={null}
+			rightAction={null}
+			sidebarWidth={null}
+		>
 			<>
-				<ModalHeader title="Settings" onClose={dismiss} />
-				<div style={horizontalLayout}>
-					<div style={settingsLeftSidebar}>
+				<div ref={panels} style={horizontalLayout}>
+					<div
+						style={experimentalLayout ? workspaceSidebar : settingsLeftSidebar}
+						className={
+							experimentalLayout
+								? `__remotion-settings-navigation ${VERTICAL_SCROLLBAR_CLASSNAME}`
+								: undefined
+						}
+					>
+						{isCompact ? null : (
+							<SettingsSearch
+								entries={searchEntries}
+								onSelect={navigateToSetting}
+							/>
+						)}
 						{availableTabs.includes('studio') ? (
 							<VerticalTab
-								style={horizontalTab}
-								selected={tab === 'studio' && studioPane === 'general'}
-								onClick={() => {
-									selectTab('studio');
-									setStudioPane('general');
-								}}
+								draggable={false}
+								style={settingsTab}
+								selected={tab === 'studio'}
+								onClick={() => selectTab('studio')}
 								renderIcon={(color) => (
 									<div style={iconContainer}>
 										<RemotionTriangleIcon color={color} style={icon} />
@@ -199,7 +490,8 @@ export const SettingsModal: React.FC<{
 						) : null}
 						{availableTabs.includes('rendering') ? (
 							<VerticalTab
-								style={horizontalTab}
+								draggable={false}
+								style={settingsTab}
 								selected={tab === 'rendering'}
 								onClick={() => selectTab('rendering')}
 								renderIcon={(color) => (
@@ -212,7 +504,8 @@ export const SettingsModal: React.FC<{
 							</VerticalTab>
 						) : null}
 						<VerticalTab
-							style={horizontalTab}
+							draggable={false}
+							style={settingsTab}
 							selected={tab === 'shortcuts'}
 							onClick={() => selectTab('shortcuts')}
 							renderIcon={(color) => (
@@ -225,7 +518,8 @@ export const SettingsModal: React.FC<{
 						</VerticalTab>
 						{availableTabs.includes('packages') ? (
 							<VerticalTab
-								style={horizontalTab}
+								draggable={false}
+								style={settingsTab}
 								selected={tab === 'packages'}
 								onClick={() => selectTab('packages')}
 								renderIcon={(color) => (
@@ -239,7 +533,8 @@ export const SettingsModal: React.FC<{
 						) : null}
 						{availableTabs.includes('skills') ? (
 							<VerticalTab
-								style={horizontalTab}
+								draggable={false}
+								style={settingsTab}
 								selected={tab === 'skills'}
 								onClick={() => selectTab('skills')}
 								renderIcon={(color) => (
@@ -251,26 +546,10 @@ export const SettingsModal: React.FC<{
 								Skills
 							</VerticalTab>
 						) : null}
-						{availableTabs.includes('studio') ? (
-							<VerticalTab
-								style={horizontalTab}
-								selected={tab === 'studio' && studioPane === 'elements'}
-								onClick={() => {
-									selectTab('studio');
-									setStudioPane('elements');
-								}}
-								renderIcon={(color) => (
-									<div style={elementsIconContainer}>
-										<BrowseElementsIcon color={color} style={elementsIcon} />
-									</div>
-								)}
-							>
-								Elements
-							</VerticalTab>
-						) : null}
 						{availableTabs.includes('models') ? (
 							<VerticalTab
-								style={horizontalTab}
+								draggable={false}
+								style={settingsTab}
 								selected={tab === 'models'}
 								onClick={() => selectTab('models')}
 								renderIcon={(color) => (
@@ -284,7 +563,8 @@ export const SettingsModal: React.FC<{
 						) : null}
 						{availableTabs.includes('apps') ? (
 							<VerticalTab
-								style={horizontalTab}
+								draggable={false}
+								style={settingsTab}
 								selected={tab === 'apps'}
 								onClick={() => selectTab('apps')}
 								renderIcon={(color) => (
@@ -298,7 +578,8 @@ export const SettingsModal: React.FC<{
 						) : null}
 						{availableTabs.includes('license') ? (
 							<VerticalTab
-								style={horizontalTab}
+								draggable={false}
+								style={settingsTab}
 								selected={tab === 'license'}
 								onClick={() => selectTab('license')}
 								renderIcon={(color) => (
@@ -312,7 +593,8 @@ export const SettingsModal: React.FC<{
 						) : null}
 						{availableTabs.includes('updates') ? (
 							<VerticalTab
-								style={horizontalTab}
+								draggable={false}
+								style={settingsTab}
 								selected={tab === 'updates'}
 								onClick={() => selectTab('updates')}
 								renderIcon={(color) => (
@@ -325,111 +607,18 @@ export const SettingsModal: React.FC<{
 							</VerticalTab>
 						) : null}
 					</div>
-					{availableTabs.includes('packages') &&
-					openedTabs.includes('packages') ? (
-						<div style={tab === 'packages' ? optionsPanel : hiddenPanel}>
-							<InstallPackageSettings
-								footerContainer={packagesFooterContainer}
-								packageManager={packageManager}
-							/>
+					{experimentalLayout ? (
+						<div style={workspaceDetails}>
+							{details}
+							{footer}
+							<WorkspaceCorners />
 						</div>
-					) : null}
-					{availableTabs.includes('apps') && openedTabs.includes('apps') ? (
-						<div
-							style={tab === 'apps' ? settingsOptionsPanel : hiddenPanel}
-							className={VERTICAL_SCROLLBAR_CLASSNAME}
-						>
-							<DefaultEditorSettings />
-						</div>
-					) : null}
-					{availableTabs.includes('models') && openedTabs.includes('models') ? (
-						<div
-							style={tab === 'models' ? settingsOptionsPanel : hiddenPanel}
-							className={VERTICAL_SCROLLBAR_CLASSNAME}
-						>
-							<ModelsSettings />
-						</div>
-					) : null}
-					{availableTabs.includes('license') &&
-					openedTabs.includes('license') ? (
-						<div
-							style={tab === 'license' ? settingsOptionsPanel : hiddenPanel}
-							className={VERTICAL_SCROLLBAR_CLASSNAME}
-						>
-							<LicenseSettings />
-						</div>
-					) : null}
-					{availableTabs.includes('skills') && openedTabs.includes('skills') ? (
-						<div
-							style={tab === 'skills' ? settingsOptionsPanel : hiddenPanel}
-							className={VERTICAL_SCROLLBAR_CLASSNAME}
-						>
-							<SkillsSettings />
-						</div>
-					) : null}
-					{openedTabs.includes('shortcuts') ? (
-						<div
-							style={tab === 'shortcuts' ? settingsOptionsPanel : hiddenPanel}
-							className={VERTICAL_SCROLLBAR_CLASSNAME}
-						>
-							<KeyboardShortcutsSettings />
-						</div>
-					) : null}
-					{availableTabs.includes('rendering') &&
-					openedTabs.includes('rendering') ? (
-						<div
-							style={tab === 'rendering' ? settingsOptionsPanel : hiddenPanel}
-							className={VERTICAL_SCROLLBAR_CLASSNAME}
-						>
-							<RenderingSettings />
-						</div>
-					) : null}
-					{availableTabs.includes('studio') && openedTabs.includes('studio') ? (
-						<div
-							style={
-								tab === 'studio' && studioPane === 'general'
-									? settingsOptionsPanel
-									: hiddenPanel
-							}
-							className={VERTICAL_SCROLLBAR_CLASSNAME}
-						>
-							<StudioSettings />
-						</div>
-					) : null}
-					{availableTabs.includes('studio') && openedTabs.includes('studio') ? (
-						<div
-							style={
-								tab === 'studio' && studioPane === 'elements'
-									? settingsOptionsPanel
-									: hiddenPanel
-							}
-							className={VERTICAL_SCROLLBAR_CLASSNAME}
-						>
-							<ElementLibrariesSettings />
-						</div>
-					) : null}
-					{availableTabs.includes('updates') &&
-					openedTabs.includes('updates') ? (
-						<div
-							style={tab === 'updates' ? settingsOptionsPanel : hiddenPanel}
-							className={VERTICAL_SCROLLBAR_CLASSNAME}
-						>
-							<UpdatesSettings />
-						</div>
-					) : null}
+					) : (
+						details
+					)}
 				</div>
-				{tab === 'packages' ? (
-					<div ref={setPackagesFooterContainer} />
-				) : !canEditConfig ||
-				  tab === 'models' ||
-				  tab === 'updates' ||
-				  tab === 'skills' ? null : (
-					<SettingsModalFooter
-						showAboutElements={tab === 'studio' && studioPane === 'elements'}
-						showLicenseFaq={tab === 'license'}
-					/>
-				)}
+				{experimentalLayout ? null : footer}
 			</>
-		</DismissableModal>
+		</StudioPanel>
 	);
 };

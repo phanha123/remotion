@@ -244,7 +244,7 @@ const CompositionRootContexts: React.FC<{
 			numberOfAudioTags={0}
 			audioLatencyHint={window.remotion_audioLatencyHint ?? 'playback'}
 			previewSampleRate={window.remotion_sampleRate}
-			_experimentalKeepAudioContextAlive={false}
+			audioContextMode="suspend-when-idle"
 		>
 			{children}
 		</Internals.RemotionRootContexts>
@@ -335,6 +335,7 @@ const renderContent = (Root: React.FC) => {
 	}
 
 	if (bundleMode.type === 'evaluation') {
+		getInputProps();
 		const markup = (
 			<Internals.CompositionManagerProvider
 				initialCanvasContent={null}
@@ -350,7 +351,7 @@ const renderContent = (Root: React.FC) => {
 					numberOfAudioTags={0}
 					audioLatencyHint={window.remotion_audioLatencyHint ?? 'playback'}
 					previewSampleRate={window.remotion_sampleRate}
-					_experimentalKeepAudioContextAlive={false}
+					audioContextMode="suspend-when-idle"
 				>
 					<Internals.RenderAssetManagerProvider collectAssets={null}>
 						<Root />
@@ -482,6 +483,7 @@ if (typeof window !== 'undefined') {
 					inputProps: originalProps,
 					defaultProps: c.defaultProps ?? {},
 					compositionId: c.id,
+					schema: c.schema ?? null,
 				});
 
 				const resolved = await Promise.resolve(comp);
@@ -548,6 +550,7 @@ if (typeof window !== 'undefined') {
 				signal: abortController.signal,
 				defaultProps: selectedComp.defaultProps ?? {},
 				compositionId: selectedComp.id,
+				schema: selectedComp.schema ?? null,
 			}),
 		);
 		globalContinueRender(handle);

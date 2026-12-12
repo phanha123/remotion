@@ -13,7 +13,7 @@ export const RippleDocsDemo: React.FC = () => {
 
 	if (branch === 'fallback') {
 		return (
-			<HtmlInCanvasDocsVideoFallback relativeSrc="img/ripple-transition.mp4" />
+			<HtmlInCanvasDocsVideoFallback src="https://remotion.media/transitions/previews/ripple-transition-a90d71d4cda8.mp4" />
 		);
 	}
 

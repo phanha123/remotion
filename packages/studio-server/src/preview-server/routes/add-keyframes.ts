@@ -1,4 +1,5 @@
 import {readFileSync} from 'node:fs';
+import {CodemodsInternals} from '@remotion/codemods';
 import type {LogLevel} from '@remotion/renderer';
 import {RenderInternals} from '@remotion/renderer';
 import type {
@@ -6,7 +7,7 @@ import type {
 	AddKeyframesRequest,
 	AddKeyframesResponse,
 	AddSequenceKeyframe,
-	SequenceNodePathMutation,
+	KeyframeMutationResult,
 	SequenceNodePathRemapping,
 } from '@remotion/studio-shared';
 import {captureJsxNodePaths} from '../../codemods/get-node-path-remappings';
@@ -24,6 +25,7 @@ import {
 	suppressUndoStackInvalidation,
 } from '../undo-stack';
 import {suppressBundlerUpdateForFile} from '../watch-ignore-next-change';
+import {getKeyframeMutationResults} from './get-keyframe-mutation-results';
 import {logEffectUpdate} from './log-updates/log-effect-update';
 import {logUpdate} from './log-updates/log-update';
 import {withSourceFileWriteQueue} from './source-file-write-queue';
@@ -105,19 +107,65 @@ const getBatchDescription = ({
 	};
 };
 
-export const addKeyframes = async ({
+export const addKeyframes = ({
 	sequenceKeyframes,
 	effectKeyframes,
+	paste = null,
 	clientId,
 	remotionRoot,
 	logLevel,
 }: AddKeyframesRequest & {
 	readonly remotionRoot: string;
 	readonly logLevel: LogLevel;
-}): Promise<SequenceNodePathMutation | null> => {
+}): AddKeyframesResponse => {
 	const totalKeyframes = sequenceKeyframes.length + effectKeyframes.length;
 	if (totalKeyframes === 0) {
 		throw new Error('No keyframes were specified for adding');
+	}
+
+	if (paste !== null) {
+		const targets = new Set([
+			...sequenceKeyframes.map((keyframe) =>
+				JSON.stringify([
+					keyframe.fileName,
+					keyframe.nodePath.nodePath,
+					null,
+					keyframe.key,
+				]),
+			),
+			...effectKeyframes.map((keyframe) =>
+				JSON.stringify([
+					keyframe.fileName,
+					keyframe.sequenceNodePath.nodePath,
+					keyframe.effectIndex,
+					keyframe.key,
+				]),
+			),
+		]);
+		if (targets.size !== 1)
+			throw new Error('Paste must target exactly one keyframe property');
+	}
+
+	const fileContentsByPath = new Map<string, string>();
+	if (paste?.timingGuards) {
+		const files: Record<string, string> = {};
+		for (const guard of paste.timingGuards) {
+			const {absolutePath} = resolveFileInsideProject({
+				remotionRoot,
+				fileName: guard.fileName,
+				action: 'read',
+			});
+			const contents =
+				fileContentsByPath.get(absolutePath) ??
+				readFileSync(absolutePath, 'utf-8');
+			fileContentsByPath.set(absolutePath, contents);
+			files[guard.fileName] = contents;
+		}
+
+		CodemodsInternals.validateKeyframePasteTiming({
+			files,
+			timingGuards: paste.timingGuards,
+		});
 	}
 
 	const fileGroups = new Map<string, FileGroup>();
@@ -165,12 +213,19 @@ export const addKeyframes = async ({
 	const snapshots: UndoSnapshot[] = [];
 	const sequenceLogs: SequenceLog[] = [];
 	const effectLogs: EffectLog[] = [];
+	const results: KeyframeMutationResult[] = [];
+	const resultsByFile = new Map<string, KeyframeMutationResult[]>();
 
 	for (const [absolutePath, group] of fileGroups) {
-		const fileContents = readFileSync(absolutePath, 'utf-8');
+		const fileContents =
+			fileContentsByPath.get(absolutePath) ??
+			readFileSync(absolutePath, 'utf-8');
 		let output = fileContents;
 		let firstLogLine = Number.POSITIVE_INFINITY;
 		const originalNodes = captureJsxNodePaths(fileContents);
+		const targets: Parameters<
+			typeof getKeyframeMutationResults
+		>[0]['targets'][number][] = [];
 
 		// Keyframe codemods may wrap a concise arrow in a return statement.
 		// JSX nodes remain in order, but their node paths can all change.
@@ -201,24 +256,28 @@ export const addKeyframes = async ({
 				continue;
 			}
 
-			const result = await updateSequenceKeyframes({
+			const result = updateSequenceKeyframes({
 				input: output,
 				nodePath: currentPathFor(firstSequenceKeyframe.nodePath.nodePath),
 				schema: firstSequenceKeyframe.schema,
 				videoConfigValues: firstSequenceKeyframe.nodePath.videoConfigValues,
-				updates: keyframeGroup.map((keyframe) => ({
-					key: keyframe.key,
-					operation: {
-						type: 'add',
-						frame: keyframe.frame,
-						value: JSON.parse(keyframe.value),
-					},
-				})),
+				updates: CodemodsInternals.getKeyframeUpdatesForAddRequest(
+					keyframeGroup,
+					paste,
+				),
 			});
 			output = result.output;
+			targets.push({
+				nodePath: {...firstSequenceKeyframe.nodePath, absolutePath},
+				effectIndex: null,
+				keys: [...new Set(keyframeGroup.map((keyframe) => keyframe.key))],
+			});
 			firstLogLine = Math.min(firstLogLine, result.logLine);
 
-			for (const [keyframeIndex, keyframe] of keyframeGroup.entries()) {
+			for (const [keyframeIndex, keyframe] of (paste === null
+				? keyframeGroup
+				: keyframeGroup.slice(0, 1)
+			).entries()) {
 				sequenceLogs.push({
 					fileRelativeToRoot: keyframe.fileRelativeToRoot,
 					line: result.logLine,
@@ -242,7 +301,7 @@ export const addKeyframes = async ({
 				continue;
 			}
 
-			const result = await updateEffectKeyframes({
+			const result = updateEffectKeyframes({
 				input: output,
 				sequenceNodePath: currentPathFor(
 					firstEffectKeyframe.sequenceNodePath.nodePath,
@@ -251,19 +310,23 @@ export const addKeyframes = async ({
 				schema: firstEffectKeyframe.schema,
 				videoConfigValues:
 					firstEffectKeyframe.sequenceNodePath.videoConfigValues,
-				updates: keyframeGroup.map((keyframe) => ({
-					key: keyframe.key,
-					operation: {
-						type: 'add',
-						frame: keyframe.frame,
-						value: JSON.parse(keyframe.value),
-					},
-				})),
+				updates: CodemodsInternals.getKeyframeUpdatesForAddRequest(
+					keyframeGroup,
+					paste,
+				),
 			});
 			output = result.output;
+			targets.push({
+				nodePath: {...firstEffectKeyframe.sequenceNodePath, absolutePath},
+				effectIndex: firstEffectKeyframe.effectIndex,
+				keys: [...new Set(keyframeGroup.map((keyframe) => keyframe.key))],
+			});
 			firstLogLine = Math.min(firstLogLine, result.logLine);
 
-			for (const [keyframeIndex, keyframe] of keyframeGroup.entries()) {
+			for (const [keyframeIndex, keyframe] of (paste === null
+				? keyframeGroup
+				: keyframeGroup.slice(0, 1)
+			).entries()) {
 				effectLogs.push({
 					fileRelativeToRoot: keyframe.fileRelativeToRoot,
 					line: result.logLine,
@@ -280,6 +343,19 @@ export const addKeyframes = async ({
 		if (finalNodes.length !== originalNodes.length) {
 			throw new Error('Could not remap JSX nodes after keyframing');
 		}
+
+		const fileResults = getKeyframeMutationResults({
+			fileContents: output,
+			targets: targets.map((target) => ({
+				...target,
+				nodePath: {
+					...target.nodePath,
+					nodePath: currentPathFor(target.nodePath.nodePath),
+				},
+			})),
+		});
+		results.push(...fileResults);
+		resultsByFile.set(absolutePath, fileResults);
 
 		snapshots.push({
 			filePath: absolutePath,
@@ -345,7 +421,7 @@ export const addKeyframes = async ({
 		suppressUndoStackInvalidation(snapshot.filePath);
 		suppressBundlerUpdateForFile(snapshot.filePath);
 
-		writeFileAndNotifyFileWatchers({
+		const sourceVersion = writeFileAndNotifyFileWatchers({
 			file: snapshot.filePath,
 			content: snapshot.newContents,
 			originatorClientId: clientId,
@@ -353,6 +429,9 @@ export const addKeyframes = async ({
 				? {skipSequencePropsUpdate: true}
 				: null,
 		});
+		for (const result of resultsByFile.get(snapshot.filePath) ?? []) {
+			result.sourceVersion = sourceVersion;
+		}
 	}
 
 	const nodePathMutation = filesWithRemappings.length
@@ -391,18 +470,18 @@ export const addKeyframes = async ({
 	}
 
 	printUndoHint(logLevel);
-	return nodePathMutation;
+	return {success: true, nodePathMutation, results};
 };
 
 export const addKeyframesHandler: ApiHandler<
 	AddKeyframesRequest,
 	AddKeyframesResponse
 > = ({
-	input: {sequenceKeyframes, effectKeyframes, clientId},
+	input: {sequenceKeyframes, effectKeyframes, clientId, paste = null},
 	remotionRoot,
 	logLevel,
 }) =>
-	withSourceFileWriteQueue(async () => {
+	withSourceFileWriteQueue(() => {
 		RenderInternals.Log.trace(
 			{indent: false, logLevel},
 			`[add-keyframes] Received request to add ${
@@ -410,13 +489,12 @@ export const addKeyframesHandler: ApiHandler<
 			} keyframe(s)`,
 		);
 
-		const nodePathMutation = await addKeyframes({
+		return addKeyframes({
 			sequenceKeyframes,
 			effectKeyframes,
+			paste,
 			clientId,
 			remotionRoot,
 			logLevel,
 		});
-
-		return {success: true, nodePathMutation};
 	});

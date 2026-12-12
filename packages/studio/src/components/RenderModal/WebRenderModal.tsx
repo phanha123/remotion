@@ -1,5 +1,6 @@
 import type {LogLevel} from '@remotion/renderer';
 import {getDefaultOutLocation} from '@remotion/studio-shared';
+import {WebRendererInternals} from '@remotion/web-renderer';
 import type {
 	RenderStillOnWebImageFormat,
 	WebRendererAudioCodec,
@@ -8,12 +9,6 @@ import type {
 	WebRendererPageResponsiveness,
 	WebRendererQuality,
 	WebRendererVideoCodec,
-} from '@remotion/web-renderer';
-import {
-	getDefaultAudioCodecForContainer,
-	getDefaultContainerForCodec,
-	getDefaultVideoCodecForContainer,
-	isAudioOnlyContainer,
 } from '@remotion/web-renderer';
 import {useCallback, useContext, useMemo, useState} from 'react';
 import type {PreferredEffectBackend} from 'remotion';
@@ -30,14 +25,12 @@ import {GearIcon} from '../../icons/gear';
 import {InputPropsIcon} from '../../icons/input-props';
 import type {WebRenderModalState} from '../../state/modals';
 import {SetSelectedModalContext} from '../../state/modals';
-import {SidebarContext} from '../../state/sidebar';
 import {Button} from '../Button';
 import {VERTICAL_SCROLLBAR_CLASSNAME} from '../Menu/is-menu-item';
 import {ModalHeader} from '../ModalHeader';
 import {DismissableModal} from '../NewComposition/DismissableModal';
-import {optionsSidebarTabs} from '../options-sidebar-tabs';
-import {persistSelectedOptionsSidebarPanel} from '../OptionsPanel';
 import {RenderQueueContext} from '../RenderQueue/context';
+import {useOpenRenderQueue} from '../RenderQueue/use-open-render-queue';
 import type {SegmentedControlItem} from '../SegmentedControl';
 import {SegmentedControl} from '../SegmentedControl';
 import {VerticalTab} from '../Tabs/vertical';
@@ -186,7 +179,7 @@ const WebRenderModal: React.FC<WebRenderModalProps> = ({
 }) => {
 	const context = useContext(ResolvedCompositionContext);
 	const {setSelectedModal} = useContext(SetSelectedModalContext);
-	const {setSidebarCollapsedState} = useContext(SidebarContext);
+	const openRenderQueue = useOpenRenderQueue();
 	const {addClientStillJob, addClientVideoJob} = useContext(RenderQueueContext);
 	const {previewServerState} = useContext(StudioServerConnectionCtx);
 	if (!context) {
@@ -216,7 +209,8 @@ const WebRenderModal: React.FC<WebRenderModalProps> = ({
 	const [renderMode, setRenderMode] = useState<RenderType>(
 		initialRenderType === 'still'
 			? 'still'
-			: initialContainer && isAudioOnlyContainer(initialContainer)
+			: initialContainer &&
+				  WebRendererInternals.isAudioOnlyContainer(initialContainer)
 				? 'audio'
 				: (initialRenderType ?? (isVideo ? 'video' : 'still')),
 	);
@@ -360,12 +354,15 @@ const WebRenderModal: React.FC<WebRenderModalProps> = ({
 	const setContainerFormat = useCallback(
 		(newContainer: WebRendererContainer) => {
 			setContainer(newContainer);
-			const defaultVideoCodec = getDefaultVideoCodecForContainer(newContainer);
+			const defaultVideoCodec =
+				WebRendererInternals.getDefaultVideoCodecForContainer(newContainer);
 			if (defaultVideoCodec) {
 				setCodec(defaultVideoCodec);
 			}
 
-			setAudioCodec(getDefaultAudioCodecForContainer(newContainer));
+			setAudioCodec(
+				WebRendererInternals.getDefaultAudioCodecForContainer(newContainer),
+			);
 			updateOutNameExtension(newContainer);
 		},
 		[updateOutNameExtension],
@@ -374,9 +371,12 @@ const WebRenderModal: React.FC<WebRenderModalProps> = ({
 	const setCodecWithContainer = useCallback(
 		(newCodec: WebRendererVideoCodec) => {
 			setCodec(newCodec);
-			const newContainer = getDefaultContainerForCodec(newCodec);
+			const newContainer =
+				WebRendererInternals.getDefaultContainerForCodec(newCodec);
 			setContainer(newContainer);
-			setAudioCodec(getDefaultAudioCodecForContainer(newContainer));
+			setAudioCodec(
+				WebRendererInternals.getDefaultAudioCodecForContainer(newContainer),
+			);
 			updateOutNameExtension(newContainer);
 		},
 		[updateOutNameExtension],
@@ -386,17 +386,23 @@ const WebRenderModal: React.FC<WebRenderModalProps> = ({
 		(newMode: RenderType) => {
 			setRenderMode(newMode);
 			if (newMode === 'video') {
-				const newContainer = isAudioOnlyContainer(container)
+				const newContainer = WebRendererInternals.isAudioOnlyContainer(
+					container,
+				)
 					? 'mp4'
 					: container;
 				setContainer(newContainer);
-				setAudioCodec(getDefaultAudioCodecForContainer(newContainer));
+				setAudioCodec(
+					WebRendererInternals.getDefaultAudioCodecForContainer(newContainer),
+				);
 				updateOutNameExtension(newContainer);
 			} else if (newMode === 'audio') {
 				const newContainer: WebRendererContainer = 'wav';
 				setContainer(newContainer);
 				setMuted(false);
-				setAudioCodec(getDefaultAudioCodecForContainer(newContainer));
+				setAudioCodec(
+					WebRendererInternals.getDefaultAudioCodecForContainer(newContainer),
+				);
 				updateOutNameExtension(newContainer);
 				setTab((prev) => (prev === 'picture' ? 'general' : prev));
 			} else if (newMode === 'still') {
@@ -518,7 +524,6 @@ const WebRenderModal: React.FC<WebRenderModalProps> = ({
 					mediaCacheSizeInBytes,
 					preferredEffectBackend,
 					logLevel,
-					licenseKey: publicLicenseKey,
 					scale,
 					allowHtmlInCanvas,
 				},
@@ -532,7 +537,7 @@ const WebRenderModal: React.FC<WebRenderModalProps> = ({
 					compositionId: resolvedComposition.id,
 					outName,
 					container,
-					videoCodec: isAudioOnlyContainer(container)
+					videoCodec: WebRendererInternals.isAudioOnlyContainer(container)
 						? null
 						: effectiveVideoCodec,
 					audioCodec: effectiveAudioCodec,
@@ -558,9 +563,7 @@ const WebRenderModal: React.FC<WebRenderModalProps> = ({
 			);
 		}
 
-		setSidebarCollapsedState({left: null, right: 'expanded'});
-		persistSelectedOptionsSidebarPanel('renders');
-		optionsSidebarTabs.current?.selectRendersPanel();
+		openRenderQueue();
 		setSelectedModal(null);
 	}, [
 		renderMode,
@@ -572,7 +575,7 @@ const WebRenderModal: React.FC<WebRenderModalProps> = ({
 		resolvedComposition.durationInFrames,
 		resolvedComposition.defaultProps,
 		resolvedComposition.id,
-		setSidebarCollapsedState,
+		openRenderQueue,
 		downloadOutput,
 		outName,
 		imageFormat,
@@ -612,7 +615,10 @@ const WebRenderModal: React.FC<WebRenderModalProps> = ({
 					autoFocus
 					onClick={onAddToQueue}
 					style={buttonStyle}
-					disabled={!outnameValidation.valid}
+					disabled={
+						!outnameValidation.valid ||
+						(renderMode === 'video' && encodableVideoCodecs.length === 0)
+					}
 				>
 					Render {renderMode}
 					<ShortcutHint keyToPress="↵" cmdOrCtrl />
@@ -621,6 +627,7 @@ const WebRenderModal: React.FC<WebRenderModalProps> = ({
 			<div style={horizontalLayout}>
 				<div style={leftSidebar}>
 					<VerticalTab
+						draggable={false}
 						style={horizontalTab}
 						selected={tab === 'general'}
 						onClick={() => setTab('general')}
@@ -633,6 +640,7 @@ const WebRenderModal: React.FC<WebRenderModalProps> = ({
 						General
 					</VerticalTab>
 					<VerticalTab
+						draggable={false}
 						style={horizontalTab}
 						selected={tab === 'data'}
 						onClick={() => setTab('data')}
@@ -646,6 +654,7 @@ const WebRenderModal: React.FC<WebRenderModalProps> = ({
 					</VerticalTab>
 					{renderMode !== 'audio' ? (
 						<VerticalTab
+							draggable={false}
 							style={horizontalTab}
 							selected={tab === 'picture'}
 							onClick={() => setTab('picture')}
@@ -660,6 +669,7 @@ const WebRenderModal: React.FC<WebRenderModalProps> = ({
 					) : null}
 					{renderMode === 'video' || renderMode === 'audio' ? (
 						<VerticalTab
+							draggable={false}
 							style={horizontalTab}
 							selected={tab === 'audio'}
 							onClick={() => setTab('audio')}
@@ -673,6 +683,7 @@ const WebRenderModal: React.FC<WebRenderModalProps> = ({
 						</VerticalTab>
 					) : null}
 					<VerticalTab
+						draggable={false}
 						style={horizontalTab}
 						selected={tab === 'advanced'}
 						onClick={() => setTab('advanced')}
@@ -686,12 +697,12 @@ const WebRenderModal: React.FC<WebRenderModalProps> = ({
 					</VerticalTab>
 					{canEditConfig ? (
 						<VerticalTab
+							draggable={false}
 							style={horizontalTab}
 							selected={false}
 							onClick={() =>
 								setSelectedModal({
 									type: 'settings',
-									initialStudioPane: null,
 									initialTab: 'license',
 									initialPublicLicenseKey: publicLicenseKey,
 								})

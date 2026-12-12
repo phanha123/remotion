@@ -4,35 +4,19 @@ crumb: "@remotion/transitions - Presentations"
 title: "fade()"
 ---
 
-A simple fade animation. The incoming slide fades in over the outgoing slide, while the outgoing slide does not change. Works only if the incoming slide is fully opaque.
+A simple fade animation. The incoming scene fades in over the outgoing scene. By default, the outgoing scene does not change, so this works only if the incoming scene is fully opaque. Set [`shouldFadeOutExitingScene`](#shouldfadeoutexitingscene) to also fade out the outgoing scene.
 
 <Demo type="fade" />
 
 ## Example
 
 ```tsx twoslash title="FadeTransition.tsx"
-import { AbsoluteFill } from "remotion";
-
-const Letter: React.FC<{
-  children: React.ReactNode;
-  color: string;
-}> = ({ children, color }) => {
-  return (
-    <AbsoluteFill
-      style={{
-        backgroundColor: color,
-        opacity: 0.9,
-        justifyContent: "center",
-        alignItems: "center",
-        fontSize: 200,
-        color: "white",
-      }}
-    >
-      {children}
-    </AbsoluteFill>
-  );
-};
+// @filename: TransitionScenes.tsx
+export declare const BuildingScene: React.FC;
+export declare const LandscapeScene: React.FC;
+// @filename: FadeTransition.tsx
 // ---cut---
+import { BuildingScene, LandscapeScene } from "./TransitionScenes";
 import { linearTiming, TransitionSeries } from "@remotion/transitions";
 import { fade } from "@remotion/transitions/fade";
 
@@ -40,14 +24,14 @@ const BasicTransition = () => {
   return (
     <TransitionSeries>
       <TransitionSeries.Sequence durationInFrames={40}>
-        <Letter color="#0b84f3">A</Letter>
+        <BuildingScene />
       </TransitionSeries.Sequence>
       <TransitionSeries.Transition
         presentation={fade()}
         timing={linearTiming({ durationInFrames: 30 })}
       />
       <TransitionSeries.Sequence durationInFrames={60}>
-        <Letter color="pink">B</Letter>
+        <LandscapeScene />
       </TransitionSeries.Sequence>
     </TransitionSeries>
   );
@@ -71,9 +55,9 @@ The style of the container element when the scene is exiting.
 Whether the exiting scene should fade out or not. Default `false`.
 
 :::note
-The default is `false` because if both the entering and existing scene are semi-opaque, the whole scene will be semi-opaque, which will make the content underneath shine though.  
-We recommend for transitioning between fully opaque scenes setting this to `false`.  
-If the scenes are not fully covered (like fading between overlays), we recommend setting this to `false`.
+The default is `false` because if both the entering and exiting scene are semi-opaque, the whole scene will be semi-opaque, which will make the content underneath shine through.  
+We recommend keeping this set to `false` for transitioning between fully opaque scenes.  
+If the scenes are not fully covered (like fading between overlays), we recommend setting this to `true`.
 :::
 
 ## Compatibility

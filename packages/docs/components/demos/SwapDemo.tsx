@@ -13,7 +13,7 @@ export const SwapDocsDemo: React.FC = () => {
 
 	if (branch === 'fallback') {
 		return (
-			<HtmlInCanvasDocsVideoFallback relativeSrc="img/swap-transition.mp4" />
+			<HtmlInCanvasDocsVideoFallback src="https://remotion.media/transitions/previews/swap-transition-a84091201da9.mp4" />
 		);
 	}
 

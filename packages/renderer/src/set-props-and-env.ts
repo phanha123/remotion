@@ -1,9 +1,11 @@
+import {randomUUID} from 'node:crypto';
 import type {PreferredEffectBackend} from 'remotion';
 import {NoReactInternals} from 'remotion/no-react';
 import {VERSION} from 'remotion/version';
 import type {Page} from './browser/BrowserPage';
 import {DEFAULT_TIMEOUT} from './browser/TimeoutSettings';
 import {gotoPageOrThrow} from './goto-page-or-throw';
+import {installRenderMediaChannel} from './install-render-media-channel';
 import type {LogLevel} from './log-level';
 import {Log} from './logger';
 import {normalizeServeUrl} from './normalize-serve-url';
@@ -18,6 +20,7 @@ type SetPropsAndEnv = {
 	page: Page;
 	serveUrl: string;
 	initialFrame: number;
+	attempt: number;
 	timeoutInMilliseconds: number | undefined;
 	darkMode: boolean;
 	proxyPort: number;
@@ -28,6 +31,7 @@ type SetPropsAndEnv = {
 	logLevel: LogLevel;
 	onServeUrlVisited: () => void;
 	isMainTab: boolean;
+	mediaExtractionGroup: {id: string; tabCount: number} | null;
 	mediaCacheSizeInBytes: number | null;
 	preferredEffectBackend: PreferredEffectBackend;
 	initialMemoryAvailable: number | null;
@@ -40,6 +44,7 @@ const innerSetPropsAndEnv = async ({
 	page,
 	serveUrl,
 	initialFrame,
+	attempt,
 	timeoutInMilliseconds,
 	proxyPort,
 	retriesRemaining,
@@ -49,6 +54,7 @@ const innerSetPropsAndEnv = async ({
 	logLevel,
 	onServeUrlVisited,
 	isMainTab,
+	mediaExtractionGroup,
 	mediaCacheSizeInBytes,
 	preferredEffectBackend,
 	initialMemoryAvailable,
@@ -103,7 +109,10 @@ const innerSetPropsAndEnv = async ({
 	);
 
 	await page.evaluateOnNewDocument(
-		'window.remotion_broadcastChannel = new BroadcastChannel("remotion-video-frame-extraction")',
+		installRenderMediaChannel,
+		mediaExtractionGroup?.id ?? randomUUID(),
+		page.pageIndex,
+		mediaExtractionGroup?.tabCount ?? 1,
 	);
 
 	if (envVariables) {
@@ -120,6 +129,7 @@ const innerSetPropsAndEnv = async ({
 		(
 			input: string,
 			key: number,
+			att: number,
 			port: number,
 			audEnabled: boolean,
 			vidEnabled: boolean,
@@ -128,7 +138,7 @@ const innerSetPropsAndEnv = async ({
 		) => {
 			window.remotion_inputProps = input;
 			window.remotion_initialFrame = key;
-			window.remotion_attempt = 1;
+			window.remotion_attempt = att;
 			window.remotion_proxyPort = port;
 			window.remotion_audioEnabled = audEnabled;
 			window.remotion_videoEnabled = vidEnabled;
@@ -162,6 +172,7 @@ const innerSetPropsAndEnv = async ({
 		},
 		serializedInputPropsWithCustomSchema,
 		initialFrame,
+		attempt,
 		proxyPort,
 		audioEnabled,
 		videoEnabled,
@@ -178,6 +189,7 @@ const innerSetPropsAndEnv = async ({
 		return innerSetPropsAndEnv({
 			envVariables,
 			initialFrame,
+			attempt,
 			serializedInputPropsWithCustomSchema,
 			page,
 			proxyPort,
@@ -190,6 +202,7 @@ const innerSetPropsAndEnv = async ({
 			logLevel,
 			onServeUrlVisited,
 			isMainTab,
+			mediaExtractionGroup,
 			mediaCacheSizeInBytes,
 			preferredEffectBackend,
 			initialMemoryAvailable,

@@ -1,4 +1,7 @@
-import type {RenderDefaults} from '@remotion/studio-shared';
+import type {
+	BrowserStudioOperations,
+	RenderDefaults,
+} from '@remotion/studio-shared';
 import {studioHtml} from '@remotion/studio-shared/studio-html';
 import React, {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import {
@@ -113,6 +116,7 @@ const getBrowserRenderDefaults = (): RenderDefaults => {
 		codec: 'h264',
 		colorSpace: 'default',
 		configFileRenderDefaults: null,
+		chromiumOptions: {flags: {}, features: {}, blinkFeatures: {}},
 		concurrency: Math.round(Math.min(8, Math.max(1, maxConcurrency / 2))),
 		crf: null,
 		darkMode: false,
@@ -166,6 +170,7 @@ export const BrowserStudio: React.FC<BrowserStudioProps> = ({
 	onProjectChange,
 	remotionPackageSource,
 	showExperimentalNotice = false,
+	experimentalNewLayout = false,
 }) => {
 	const [state, setState] = useState<CompileState>(makeInitialState);
 	const [iframeHtml, setIframeHtml] = useState<string | null>(null);
@@ -293,7 +298,7 @@ export const BrowserStudio: React.FC<BrowserStudioProps> = ({
 					? remotionPackageSource.version
 					: browserStudioDependencyVersions.remotion;
 			if (!remotionVersion) {
-				throw new Error('Browser Studio Remotion version is unavailable');
+				throw new Error('remotion.new Remotion version is unavailable');
 			}
 
 			const versions: Record<string, string> = {};
@@ -490,7 +495,7 @@ export const BrowserStudio: React.FC<BrowserStudioProps> = ({
 					.then(async (response) => {
 						if (!response.ok) {
 							throw new Error(
-								`Failed to load the Browser Studio vendor bundle: ${response.status}`,
+								`Failed to load the remotion.new vendor bundle: ${response.status}`,
 							);
 						}
 
@@ -665,7 +670,7 @@ export const BrowserStudio: React.FC<BrowserStudioProps> = ({
 					[BROWSER_STUDIO_TRANSFORMERS_PACKAGE]: transformersUrl,
 				},
 				audioLatencyHint: 'playback',
-				experimentalKeepAudioContextAlive: false,
+				audioContextMode: 'suspend-when-idle',
 				bundleScriptUrl,
 				bundleScriptType: useVendorBundle ? 'module' : undefined,
 				completedClientRenders: [],
@@ -693,9 +698,12 @@ export const BrowserStudio: React.FC<BrowserStudioProps> = ({
 				sampleRate: null,
 				staticHash: '',
 				studioRuntimeConfig: {
+					experimentalNewLayout,
+					doubleClickAction: null,
 					highContrast: null,
 					preferredEffectBackend: null,
 					preservePitchOnPlayback: true,
+					showDiagnostics: {value: false, source: 'config' as const},
 					showLayerFrameNumbers: false,
 					showPremounting: null,
 					defaultPremountInSeconds: null,
@@ -766,6 +774,7 @@ export const BrowserStudio: React.FC<BrowserStudioProps> = ({
 		browserStudioOperations,
 		compileGeneration,
 		dependencyResolver,
+		experimentalNewLayout,
 		hmrAssetManager,
 		publicFileManager,
 		readOnly,
@@ -889,20 +898,26 @@ export const BrowserStudio: React.FC<BrowserStudioProps> = ({
 			reloadBrowserStudio();
 		};
 
+		const subscribeToEvent: BrowserStudioOperations['subscribeToEvent'] = (
+			listener,
+		) => {
+			const unsubscribe = browserStudioOperations.subscribeToEvent(listener);
+			unsubscribeFromIframeEventsRef.current.add(unsubscribe);
+			return () => {
+				unsubscribeFromIframeEventsRef.current.delete(unsubscribe);
+				unsubscribe();
+			};
+		};
+
+		const withHistoryId = (id: string): BrowserStudioOperations => ({
+			...browserStudioOperations.withHistoryId(id),
+			subscribeToEvent,
+			withHistoryId,
+		});
 		const iframeOperations = {
 			...browserStudioOperations,
-			subscribeToEvent: (
-				listener: Parameters<
-					typeof browserStudioOperations.subscribeToEvent
-				>[0],
-			) => {
-				const unsubscribe = browserStudioOperations.subscribeToEvent(listener);
-				unsubscribeFromIframeEventsRef.current.add(unsubscribe);
-				return () => {
-					unsubscribeFromIframeEventsRef.current.delete(unsubscribe);
-					unsubscribe();
-				};
-			},
+			subscribeToEvent,
+			withHistoryId,
 		};
 
 		contentDocument.open();

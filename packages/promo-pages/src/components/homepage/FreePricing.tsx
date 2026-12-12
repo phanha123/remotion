@@ -71,8 +71,8 @@ const textUnitWrapper: React.CSSProperties = {
 
 export const FreePricing: React.FC<{
 	readonly termsHref: string;
-	readonly faqHref: string;
-}> = ({termsHref, faqHref}) => {
+	readonly eligibilityHref: string;
+}> = ({termsHref, eligibilityHref}) => {
 	const mobileLayout = useMobileLayout();
 
 	return (
@@ -119,8 +119,8 @@ export const FreePricing: React.FC<{
 						}}
 					>
 						<a
-							target={faqHref.startsWith('http') ? '_blank' : undefined}
-							href={faqHref}
+							target={eligibilityHref.startsWith('http') ? '_blank' : undefined}
+							href={eligibilityHref}
 							className="font-brand text-brand flex flex-row items-center gap-1 no-underline"
 						>
 							Check eligibility{' '}
@@ -196,7 +196,7 @@ export const EnterpriseLicense: React.FC = () => {
 							<a
 								className="cursor-pointer no-underline text-inherit hover:text-brand"
 								target={'_blank'}
-								href="https://www.remotion.pro/contact"
+								href="https://www.remotion.dev/contact"
 							>
 								Contact us
 							</a>
@@ -494,7 +494,7 @@ export const CompanyPricing: React.FC<{readonly purchaseHref: string}> = ({
 								<a
 									className="bluelink"
 									target="_blank"
-									href="https://www.remotion.pro/contact"
+									href="https://www.remotion.dev/contact"
 								>
 									contact us
 								</a>

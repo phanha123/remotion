@@ -18,8 +18,7 @@ import {
 import {
 	clearUndoStackForTests,
 	getUndoStack,
-	popRedo,
-	popUndo,
+	replaySourceHistory,
 } from '../preview-server/undo-stack';
 import {lineColumnToNodePath, lineContainingToNodePath} from './test-utils';
 
@@ -88,7 +87,7 @@ const linearProgressiveBlurSchema = {
 	},
 } satisfies InteractivitySchema;
 
-test('addKeyframes batches sequence and effect adds into one undo entry', async () => {
+test('addKeyframes batches sequence and effect adds into one undo entry', () => {
 	clearUndoStackForTests();
 	const cleanupFileWatcher = setFileWatcherRegistry(
 		createFileWatcherRegistry(),
@@ -115,7 +114,8 @@ test('addKeyframes batches sequence and effect adds into one undo entry', async 
 	try {
 		writeFileSync(filePath, input);
 
-		await addKeyframes({
+		addKeyframes({
+			paste: null,
 			sequenceKeyframes: [
 				{
 					fileName,
@@ -151,14 +151,15 @@ test('addKeyframes batches sequence and effect adds into one undo entry', async 
 		);
 		expect(getUndoStack()).toHaveLength(1);
 
-		expect(popUndo()).toEqual({
+		const entryId = getUndoStack().at(-1)!.id;
+		expect(replaySourceHistory('undo', entryId)).toEqual({
 			success: true,
 			nodePathMutation: null,
 			route: null,
 		});
 		expect(readFileSync(filePath, 'utf-8')).toBe(input);
 
-		expect(popRedo()).toEqual({
+		expect(replaySourceHistory('redo', entryId)).toEqual({
 			success: true,
 			nodePathMutation: null,
 			route: null,
@@ -239,6 +240,7 @@ export const Target = () => (
 		const first = await addKeyframesHandler({
 			...handlerContext,
 			input: {
+				paste: null,
 				clientId: 'test-client',
 				effectKeyframes: [],
 				sequenceKeyframes: [
@@ -283,6 +285,7 @@ export const Target = () => (
 		const second = await addKeyframesHandler({
 			...handlerContext,
 			input: {
+				paste: null,
 				clientId: 'test-client',
 				effectKeyframes: [],
 				sequenceKeyframes: [
@@ -309,7 +312,7 @@ export const Target = () => (
 	}
 });
 
-test('addKeyframes adds a missing effect prop before keyframing it', async () => {
+test('addKeyframes adds a missing effect prop before keyframing it', () => {
 	clearUndoStackForTests();
 	const cleanupFileWatcher = setFileWatcherRegistry(
 		createFileWatcherRegistry(),
@@ -336,7 +339,8 @@ test('addKeyframes adds a missing effect prop before keyframing it', async () =>
 	try {
 		writeFileSync(filePath, linearProgressiveBlurInput);
 
-		await addKeyframes({
+		addKeyframes({
+			paste: null,
 			sequenceKeyframes: [],
 			effectKeyframes: [
 				{

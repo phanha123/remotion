@@ -27,6 +27,8 @@ export const getRequiredPackageForInsertableElement = (
 	element: InsertableCompositionElement,
 ): string | null => {
 	if (
+		element.type === 'track' ||
+		element.type === 'marker' ||
 		element.type === 'solid' ||
 		element.type === 'svg' ||
 		element.type === 'text'

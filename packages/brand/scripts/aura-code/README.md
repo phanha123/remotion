@@ -32,14 +32,14 @@ enables the feature for its isolated browser. To choose another executable:
 CHROME_EXECUTABLE='/path/to/chrome' bun packages/brand/scripts/aura-code/capture.ts
 ```
 
-The existing `template-vibe-code` Monaco dependency and `web-renderer` Playwright
+The existing `template-sdk-starter` Monaco dependency and `web-renderer` Playwright
 dependency are reused. No CDN, extension installation, or personal browser
 profile is needed.
 
 ## Source and styling
 
-The editor uses the homepage's Menlo typography, `#131414` editor background,
-`#181919` headers, and exact Code Hike `dark-plus` TSX colors. A Monaco tokens
+The editor uses the homepage's Menlo typography, `#24292e` editor background,
+`#181919` headers, and exact Shiki `github-dark` TSX colors. A Monaco tokens
 provider displays the Code Hike tokenization for the original and duplicated
 source. Each shot opens its prepared file directly; the only editing beat is the
 chapter duplication.

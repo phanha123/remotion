@@ -4,10 +4,13 @@ import {NoReactInternals} from 'remotion/no-react';
 export const DEFAULT_BUFFER_STATE_DELAY_IN_MILLISECONDS = 300;
 
 const defaultStudioRuntimeConfig: StudioRuntimeConfig = {
+	experimentalNewLayout: false,
+	doubleClickAction: null,
 	highContrast: null,
 	preferredEffectBackend: null,
 	preservePitchOnPlayback: true,
 	showLayerFrameNumbers: false,
+	showDiagnostics: {value: false, source: 'config' as const},
 	showPremounting: null,
 	defaultPremountInSeconds: null,
 	askAIEnabled: false,
@@ -35,6 +38,10 @@ const getStudioRuntimeConfig = (): StudioRuntimeConfig => {
 
 export const getStudioAskAIEnabled = () => {
 	return getStudioRuntimeConfig().askAIEnabled;
+};
+
+export const getStudioExperimentalNewLayout = () => {
+	return getStudioRuntimeConfig().experimentalNewLayout ?? false;
 };
 
 export const getStudioInteractivityEnabled = () => {

@@ -136,6 +136,7 @@ test('Render Media payload', async () => {
 			},
 			x264Preset: null,
 			gopSize: null,
+			proResBitsPerMacroblock: null,
 			disableSharedMemoryCapture: false,
 			preferLossless: false,
 			indent: false,
@@ -194,13 +195,11 @@ test('Render Still payload', async () => {
 			indent: false,
 			onInit: () => undefined,
 			forcePathStyle: false,
-			licenseKey: null,
 			offthreadVideoThreads: null,
 			storageClass: null,
 			requestHandler: null,
 			mediaCacheSizeInBytes: null,
 			preferredEffectBackend: 'auto',
-			isProduction: null,
 		});
 
 	expect(JSON.parse(output)).toEqual({...nativeVersion, streamed: false});

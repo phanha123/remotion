@@ -4,6 +4,7 @@ import React from 'react';
 import {Composition, Folder, Still} from 'remotion';
 import {CylinderTextDemo} from '../../components/demos/CylinderTextDemo';
 import {MotionBlurHtmlInCanvasLiveDemo} from '../../components/demos/MotionBlurDemo';
+import {TransitionMotionBlurLiveDemo} from '../../components/demos/TransitionMotionBlurDemo';
 import {EffectsBarrelDistortionPreview} from '../../components/effects/effects-barrel-distortion-preview';
 import {
 	EffectsBevelAlphaPreview,
@@ -110,6 +111,7 @@ import {
 	RAIN_FALL_PREVIEW_PARAMS,
 } from '../../components/effects/effects-rain-fall-preview';
 import {EffectsRegionBlurPreview} from '../../components/effects/effects-region-blur-preview';
+import {EffectsRepeatingLinearGradientPreview} from '../../components/effects/effects-repeating-linear-gradient-preview';
 import {EffectsRingsPreview} from '../../components/effects/effects-rings-preview';
 import {
 	EffectsRoughenEdgesPreview,
@@ -193,9 +195,18 @@ export const RemotionRoot: React.FC = () => {
 	return (
 		<>
 			<Composition
+				id="transition-motion-blur-demo"
+				component={TransitionMotionBlurLiveDemo}
+				defaultProps={{shutterAngle: 180}}
+				durationInFrames={160}
+				fps={30}
+				width={540}
+				height={280}
+			/>
+			<Composition
 				id="motion-blur-html-in-canvas-demo"
 				component={MotionBlurHtmlInCanvasLiveDemo}
-				durationInFrames={60}
+				durationInFrames={240}
 				fps={30}
 				width={960}
 				height={540}
@@ -964,6 +975,13 @@ export const RemotionRoot: React.FC = () => {
 						startColor: '#0b84f3',
 						endColor: '#ff5c8a',
 					}}
+				/>
+				<Still
+					id="effects-repeating-linear-gradient-preview"
+					component={EffectsRepeatingLinearGradientPreview}
+					width={1280}
+					height={720}
+					defaultProps={{}}
 				/>
 				<Still
 					id="effects-linear-gradient-tint-preview"

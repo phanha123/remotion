@@ -1,10 +1,9 @@
 import {parseLengthPercentage, splitAtTopLevel} from './background-image-rect';
-import type {LinearGradientInfo} from './parse-linear-gradient';
-import {parseLinearGradient} from './parse-linear-gradient';
+import {getLocalSvgFragmentId, getFragmentTarget} from './local-svg-fragment';
 
-type LinearGradientMaskImageInfo = {
-	type: 'linear-gradient';
-	gradientInfo: LinearGradientInfo;
+type GradientMaskImageInfo = {
+	type: 'gradient';
+	value: string;
 };
 
 export type UrlMaskImageInfo = {
@@ -15,7 +14,10 @@ export type UrlMaskImageInfo = {
 	maskPosition: string;
 };
 
-type SingleMaskImageInfo = LinearGradientMaskImageInfo | UrlMaskImageInfo;
+type SingleMaskImageInfo =
+	| GradientMaskImageInfo
+	| UrlMaskImageInfo
+	| {type: 'svg-mask'; resource: SVGMaskElement | null};
 type MaskLayerStyle = Pick<
 	CSSStyleDeclaration,
 	| 'maskComposite'
@@ -27,10 +29,10 @@ type MaskLayerStyle = Pick<
 	| 'maskMode'
 >;
 export type MaskImageInfo =
-	| SingleMaskImageInfo
+	| UrlMaskImageInfo
 	| {
 			type: 'layers';
-			layers: (UrlMaskImageInfo | null)[];
+			layers: (SingleMaskImageInfo | null)[];
 			style: MaskLayerStyle;
 	  };
 
@@ -186,13 +188,15 @@ const validateUrlMaskImageStyle = (
 				parseLengthPercentage(value) !== null ||
 				/^(calc|min|max|clamp)\(/.test(value),
 		);
-	const sizeParts = maskSize.split(' ');
+	const sizeParts = splitAtTopLevel(maskSize, ' ');
 	const isSupportedSize =
 		['contain', 'cover'].includes(maskSize) ||
 		(sizeParts.length <= 2 &&
 			sizeParts.every(
 				(value) =>
-					value === 'auto' || (parseLengthPercentage(value)?.value ?? -1) >= 0,
+					value === 'auto' ||
+					value.includes('(') ||
+					(parseLengthPercentage(value)?.value ?? -1) >= 0,
 			));
 	const unsupportedProperties = [
 		!isSupportedSize ? `mask-size: ${maskSize}` : null,
@@ -218,7 +222,7 @@ const validateUrlMaskImageStyle = (
 
 	if (unsupportedProperties.length > 0) {
 		throw new Error(
-			'@remotion/web-renderer only supports URL masks with pixel/percentage/auto/contain/cover sizing, repeat/no-repeat tiling, pixel/percentage/CSS-math mask positioning, the border box as origin and clip, and alpha semantics. ' +
+			'@remotion/web-renderer only supports URL masks with pixel/percentage/CSS-math/auto/contain/cover sizing, repeat/no-repeat tiling, pixel/percentage/CSS-math mask positioning, the border box as origin and clip, and alpha semantics. ' +
 				`Unsupported value${unsupportedProperties.length === 1 ? '' : 's'}: ${unsupportedProperties.join(', ')}`,
 		);
 	}
@@ -230,11 +234,21 @@ const parseSingleMaskImage = (
 	maskImageValue: string,
 	computedStyle: CSSStyleDeclaration,
 	layer: number,
+	element: Element,
 ): SingleMaskImageInfo => {
 	const url = parseUrlFunction(maskImageValue);
 	if (url !== null) {
 		if (!url) {
 			throw new Error('mask-image: url() must contain a URL');
+		}
+
+		const id = getLocalSvgFragmentId(url, element);
+		if (id !== null) {
+			const resource = getFragmentTarget(element, id);
+			return {
+				type: 'svg-mask',
+				resource: resource instanceof SVGMaskElement ? resource : null,
+			};
 		}
 
 		return {
@@ -244,11 +258,10 @@ const parseSingleMaskImage = (
 		};
 	}
 
-	const gradientInfo = /^\s*linear-gradient\(/i.test(maskImageValue)
-		? parseLinearGradient(maskImageValue)
-		: null;
-	if (gradientInfo) {
-		return {type: 'linear-gradient', gradientInfo};
+	if (
+		/^\s*(repeating-)?(linear|radial|conic)-gradient\(/i.test(maskImageValue)
+	) {
+		return {type: 'gradient', value: maskImageValue.trim()};
 	}
 
 	if (maskImageValue.trim().toLowerCase().startsWith('url(')) {
@@ -263,15 +276,22 @@ const parseSingleMaskImage = (
 export const parseMaskImage = (
 	value: string,
 	computedStyle: CSSStyleDeclaration,
+	element: Element,
 ): MaskImageInfo | null => {
 	const images = splitAtTopLevel(value, ',');
-	if (images.length === 1) return parseSingleMaskImage(value, computedStyle, 0);
+	const layers = images.map((image, index) =>
+		image === 'none'
+			? null
+			: parseSingleMaskImage(image, computedStyle, index, element),
+	);
+	if (layers.length === 1 && layers[0]?.type === 'url') return layers[0];
 	if (!CSS.supports('mask-composite', computedStyle.maskComposite)) {
 		throw new Error(
 			`Unsupported mask-composite value: ${computedStyle.maskComposite}. Use add, subtract, intersect, or exclude.`,
 		);
 	}
 
+	// Gradients and multiple layers are drawn by the browser's own CSS masking.
 	return {
 		type: 'layers',
 		style: {
@@ -283,15 +303,7 @@ export const parseMaskImage = (
 			maskClip: computedStyle.maskClip,
 			maskMode: computedStyle.maskMode,
 		},
-		layers: images.map((image, index) => {
-			if (image === 'none') return null;
-			const parsed = parseSingleMaskImage(image, computedStyle, index);
-			if (parsed.type !== 'url')
-				throw new Error(
-					'Multiple mask-image layers require raster URL or none sources',
-				);
-			return parsed;
-		}),
+		layers,
 	};
 };
 

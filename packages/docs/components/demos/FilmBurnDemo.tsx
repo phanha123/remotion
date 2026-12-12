@@ -13,7 +13,7 @@ export const FilmBurnDocsDemo: React.FC = () => {
 
 	if (branch === 'fallback') {
 		return (
-			<HtmlInCanvasDocsVideoFallback relativeSrc="img/film-burn-transition.mp4" />
+			<HtmlInCanvasDocsVideoFallback src="https://remotion.media/transitions/previews/film-burn-transition-6b3098d43b49.mp4" />
 		);
 	}
 

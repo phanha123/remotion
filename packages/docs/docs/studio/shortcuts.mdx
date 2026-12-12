@@ -10,55 +10,58 @@ You can also press <kbd>?</kbd> to open this tab.
 
 ## Available actions
 
-| Action ID                       | Default                                    | Action                                                                                 |
-| ------------------------------- | ------------------------------------------ | -------------------------------------------------------------------------------------- |
-| `playPause`                     | `Space`                                    | Play or pause                                                                          |
-| `toggleMute`                    | `M`                                        | Mute or unmute preview audio                                                           |
-| `toggleLoop`                    | `Shift+L`                                  | Enable or disable looping                                                              |
-| `jumpToBeginning`               | `A`                                        | Jump to the beginning                                                                  |
-| `jumpToEnd`                     | `E`                                        | Jump to the end unless the same key selects Effects                                    |
-| `reversePlayback`               | `J`                                        | Play in reverse                                                                        |
-| `pausePlayback`                 | `K`                                        | Pause playback                                                                         |
-| `playForward`                   | `L`                                        | Play forward; press repeatedly to increase speed                                       |
-| `decreasePlaybackRate`          | `<`                                        | Decrease the playback rate by 0.1                                                      |
-| `increasePlaybackRate`          | `>`                                        | Increase the playback rate by 0.1                                                      |
-| `goToFrame`                     | `G`                                        | Open the frame input                                                                   |
-| `pauseAndReturnToPlaybackStart` | `Enter`                                    | Pause and return to where playback started                                             |
-| `toggleLeftSidebar`             | `Cmd/Ctrl+B`                               | Toggle the left sidebar                                                                |
-| `toggleRightSidebar`            | `Cmd/Ctrl+J`                               | Toggle the right sidebar                                                               |
-| `toggleBothSidebars`            | `Cmd/Ctrl+G`                               | Toggle both sidebars                                                                   |
-| `enterFullscreen`               | `F`                                        | Enter fullscreen                                                                       |
-| `toggleOutlines`                | `Shift+O`                                  | Show or hide outlines                                                                  |
-| `toggleRulersAndGuides`         | `Shift+R`                                  | Show or hide rulers and guides                                                         |
-| `toggleSnapping`                | `Shift+M`                                  | Enable or disable snapping                                                             |
-| `previousComposition`           | `PageUp`                                   | Select the previous composition                                                        |
-| `nextComposition`               | `PageDown`                                 | Select the next composition                                                            |
-| `showKeyboardShortcuts`         | `?`                                        | Open the Shortcuts settings                                                            |
-| `quickSwitcher`                 | `Cmd/Ctrl+K`                               | Open the Quick Switcher                                                                |
-| `render`                        | `R`                                        | Open the Render dialog unless a sequence property is selected                          |
-| `toggleCheckerboard`            | `T`                                        | Toggle the checkerboard unless a sequence property is selected                         |
-| `setInPoint`                    | `I`                                        | Set the playback In Point                                                              |
-| `setOutPoint`                   | `O`                                        | Set the playback Out Point                                                             |
-| `clearInOutPoints`              | `X`                                        | Clear the playback In and Out Points                                                   |
-| `zoomIn`                        | `+`                                        | Zoom into the preview                                                                  |
-| `zoomOut`                       | `-`                                        | Zoom out of the preview                                                                |
-| `resetZoom`                     | `0`                                        | Reset the preview zoom                                                                 |
-| `undo`                          | `Cmd/Ctrl+Z`                               | Undo the last props edit                                                               |
-| `redo`                          | `Cmd/Ctrl+Shift+Z`; `Ctrl+Y` outside macOS | Redo the last props edit                                                               |
-| `selectAllSequenceRows`         | `Cmd/Ctrl+A`                               | Select all sequence rows                                                               |
-| `selectTranslateProp`           | `P`                                        | Select the `style.translate` property                                                  |
-| `selectOpacityProp`             | `T`                                        | Select the `style.opacity` property                                                    |
-| `selectRotateProp`              | `R`                                        | Select the `style.rotate` property                                                     |
-| `selectScaleProp`               | `S`                                        | Select the `style.scale` property                                                      |
-| `selectVolumeProp`              | `V`                                        | Select the `volume` property <AvailableFrom v="4.0.530" inline />                      |
-| `selectEffects`                 | `E`                                        | Select Effects on the selected sequence <AvailableFrom v="4.0.542" inline />           |
-| `duplicateSequences`            | `Cmd/Ctrl+D`                               | Duplicate selected sequences                                                           |
-| `splitSequences`                | `Cmd/Ctrl+Shift+D`                         | Split eligible selected sequences at the playhead <AvailableFrom v="4.0.527" inline /> |
-| `copyEffectsAndValues`          | `Cmd/Ctrl+C`                               | Copy selected effects or property values                                               |
-| `cutEffects`                    | `Cmd/Ctrl+X`                               | Cut selected effects                                                                   |
-| `deleteSelection`               | `Backspace` or `Delete`                    | Delete or reset the selection                                                          |
-| `askAI`                         | `Cmd/Ctrl+I`                               | Open Ask AI when it is enabled                                                         |
-| `pickColor`                     | `Shift+C`                                  | Open the color picker <AvailableFrom v="4.0.525" inline />                             |
+| Action ID                       | Default                                    | Action                                                            |
+| ------------------------------- | ------------------------------------------ | ----------------------------------------------------------------- |
+| `playPause`                     | `Space`                                    | Play or pause                                                     |
+| `toggleMute`                    | Unassigned                                 | Mute or unmute preview audio                                      |
+| `toggleLoop`                    | `Shift+L`                                  | Enable or disable looping                                         |
+| `jumpToBeginning`               | `A`                                        | Jump to the beginning                                             |
+| `jumpToEnd`                     | `E`                                        | Jump to the end unless the same key selects Effects               |
+| `reversePlayback`               | `J`                                        | Play in reverse                                                   |
+| `pausePlayback`                 | `K`                                        | Pause playback                                                    |
+| `playForward`                   | `L`                                        | Play forward; press repeatedly to increase speed                  |
+| `decreasePlaybackRate`          | `<`                                        | Decrease the playback rate by 0.1                                 |
+| `increasePlaybackRate`          | `>`                                        | Increase the playback rate by 0.1                                 |
+| `goToFrame`                     | `G`                                        | Open the frame input                                              |
+| `pauseAndReturnToPlaybackStart` | `Enter`                                    | Pause and return to where playback started                        |
+| `toggleLeftSidebar`             | `Cmd/Ctrl+B`                               | Toggle the left sidebar                                           |
+| `toggleRightSidebar`            | `Cmd/Ctrl+J`                               | Toggle the right sidebar                                          |
+| `toggleBothSidebars`            | `Cmd/Ctrl+G`                               | Toggle both sidebars                                              |
+| `enterFullscreen`               | `F`                                        | Enter fullscreen                                                  |
+| `toggleOutlines`                | `Shift+O`                                  | Show or hide outlines                                             |
+| `toggleRulersAndGuides`         | `Shift+R`                                  | Show or hide rulers and guides                                    |
+| `togglePixelGrid`               | `Shift+P`                                  | Show or hide the pixel grid                                       |
+| `toggleSnapping`                | `Shift+M`                                  | Enable or disable snapping                                        |
+| `previousComposition`           | `PageUp`                                   | Select the previous composition                                   |
+| `nextComposition`               | `PageDown`                                 | Select the next composition                                       |
+| `newComposition`                | `N`                                        | Open the New composition dialog                                   |
+| `showKeyboardShortcuts`         | `?`                                        | Open the Shortcuts settings                                       |
+| `quickSwitcher`                 | `Cmd/Ctrl+K`                               | Open the Quick Switcher                                           |
+| `render`                        | `R`                                        | Open the Render dialog unless a sequence property is selected     |
+| `toggleCheckerboard`            | `T`                                        | Toggle the checkerboard unless a sequence property is selected    |
+| `setInPoint`                    | `I`                                        | Set the playback In Point                                         |
+| `setOutPoint`                   | `O`                                        | Set the playback Out Point                                        |
+| `clearInOutPoints`              | `X`                                        | Clear the playback In and Out Points                              |
+| `addMarker`                     | `M`                                        | Add a marker at the playhead                                      |
+| `zoomIn`                        | `+`                                        | Zoom into the preview                                             |
+| `zoomOut`                       | `-`                                        | Zoom out of the preview                                           |
+| `resetZoom`                     | `0`                                        | Reset the preview zoom                                            |
+| `undo`                          | `Cmd/Ctrl+Z`                               | Undo the last props edit                                          |
+| `redo`                          | `Cmd/Ctrl+Shift+Z`; `Ctrl+Y` outside macOS | Redo the last props edit                                          |
+| `selectAllSequenceRows`         | `Cmd/Ctrl+A`                               | Select all sequence rows                                          |
+| `selectTranslateProp`           | `P`                                        | Select the `style.translate` property                             |
+| `selectOpacityProp`             | `T`                                        | Select the `style.opacity` property                               |
+| `selectRotateProp`              | `R`                                        | Select the `style.rotate` property                                |
+| `selectScaleProp`               | `S`                                        | Select the `style.scale` property                                 |
+| `selectVolumeProp`              | `V`                                        | Select the `volume` property (from v4.0.530)                      |
+| `selectEffects`                 | `E`                                        | Select Effects on the selected sequence (from v4.0.542)           |
+| `duplicateSequences`            | `Cmd/Ctrl+D`                               | Duplicate selected sequences                                      |
+| `splitSequences`                | `Cmd/Ctrl+Shift+D`                         | Split eligible selected sequences at the playhead (from v4.0.527) |
+| `copyEffectsAndValues`          | `Cmd/Ctrl+C`                               | Copy selected effects or property values                          |
+| `cutEffects`                    | `Cmd/Ctrl+X`                               | Cut selected effects                                              |
+| `deleteSelection`               | `Backspace` or `Delete`                    | Delete or reset the selection                                     |
+| `askAI`                         | `Cmd/Ctrl+I`                               | Open Ask AI when it is enabled                                    |
+| `pickColor`                     | `Shift+C`                                  | Open the color picker (from v4.0.525)                             |
 
 ## Fixed shortcuts
 
@@ -79,7 +82,7 @@ Press <kbd>Tab</kbd> to navigate between controls and <kbd>Enter</kbd> to activa
 
 ## Rendered-output previews<AvailableFrom v="4.0.540" />
 
-Ready audio and video output previews, including local browser renders, support <kbd>Space</kbd>, <kbd>K</kbd> and <kbd>L</kbd> for playback; arrow keys, <kbd>A</kbd> and <kbd>E</kbd> for seeking; <kbd>&lt;</kbd> and <kbd>&gt;</kbd> for speed; <kbd>M</kbd> for mute; and <kbd>Shift+L</kbd> for looping. The corresponding customized shortcuts also apply.
+In rendered audio and video previews, including local browser renders, use <kbd>Space</kbd>, <kbd>K</kbd> and <kbd>L</kbd> for playback, the arrow keys, <kbd>A</kbd> and <kbd>E</kbd> for seeking, <kbd>&lt;</kbd> and <kbd>&gt;</kbd> for playback speed, and <kbd>Shift+L</kbd> for looping. Custom shortcuts also apply here, including any shortcut you assign to mute or unmute preview audio.
 
 <kbd>Shift</kbd> with an arrow seeks one second, and <kbd>Alt</kbd> with an arrow seeks to the beginning or end. While playing, <kbd>Enter</kbd> pauses and returns to where playback started. Rendered outputs do not support reverse playback with <kbd>J</kbd>.
 
@@ -91,7 +94,7 @@ Use [`Config.setKeyboardShortcutsEnabled(false)`](/docs/config#setkeyboardshortc
 
 ## Customizing shortcuts<AvailableFrom v="4.0.523" />
 
-Select a shortcut in the settings and press a new key combination.
+In **Settings → Shortcuts**, select the key combination or **Unassigned** next to an action and press the keys you want to use.
 
 The Studio writes the override to `remotion.config.ts` using [`Config.setKeyboardShortcuts()`](/docs/config#setkeyboardshortcuts).
 

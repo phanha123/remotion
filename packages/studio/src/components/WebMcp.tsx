@@ -1,4 +1,4 @@
-import {CanvasInternals} from '@remotion/sdk';
+import {EditorInternals, getEditorMarkers} from '@remotion/sdk';
 import {isValidPackageName} from '@remotion/studio-shared';
 import {
 	useContext,
@@ -43,15 +43,21 @@ import {
 	projectEffectSequence,
 } from '../helpers/optimistic-effect-projection';
 import {getRenderOutputPlaybackTarget} from '../helpers/render-output-playback';
-import {
-	EditorShowGuidesContext,
-	persistGuidesList,
-	type Guide,
-} from '../state/editor-guides';
+import {AudioLevelsContext} from '../state/audio-levels';
+import {EditorShowGuidesContext, type Guide} from '../state/editor-guides';
+import {useTimelineInOutFramePosition} from '../state/in-out';
 import {loadLoopOption, loopSetterRef, persistLoopOption} from '../state/loop';
 import {persistMuteOption} from '../state/mute';
 import {commonPlaybackRates, persistPlaybackRate} from '../state/playbackrate';
 import {TimelineZoomCtx} from '../state/timeline-zoom';
+import {
+	getBufferingEvents,
+	useRevealBufferingHandle,
+} from './buffering-diagnostics';
+import {deleteNodes} from './delete-nodes-api';
+import {useCommitGuide} from './EditorGuides/use-commit-guide';
+import {useRemoveGuide} from './EditorGuides/use-remove-guide';
+import {useUpdateGuidePosition} from './EditorGuides/use-update-guide-position';
 import {useSelectComposition} from './InitialCompositionLoader';
 import {useTrackForSelection} from './InspectorPanel/use-track-for-selection';
 import {
@@ -69,6 +75,7 @@ import {
 } from './RenderQueue/context';
 import {useRenderJobRetry} from './RenderQueue/render-retry';
 import {measureOutlineTargets} from './selected-outline-measurement';
+import {SplitterImperativeContext} from './Splitter/SplitterImperativeContext';
 import {getPendingTimelineTimingEdits} from './Timeline/commit-timeline-timing-edit';
 import {deleteEffectsFromSource} from './Timeline/delete-effects-from-source';
 import {
@@ -76,8 +83,14 @@ import {
 	getPendingSequenceDuplications,
 	isSequenceDuplicationPending,
 } from './Timeline/duplicate-selected-timeline-item';
+import {createTrackLookupForNodePathInfo} from './Timeline/find-track-for-node-path-info';
+import {
+	getKeyframeContextName,
+	getSelectionCallbackRange,
+} from './Timeline/get-keyframe-context-name';
 import {getCurrentFrame} from './Timeline/imperative-state';
 import {parseKeyframeFieldFromNodePath} from './Timeline/parse-keyframe-field-from-node-path';
+import {getMarkerId, getOptimisticMarkers} from './Timeline/pending-markers';
 import {
 	getPendingSequenceSplits,
 	isSequenceSplitPending,
@@ -86,10 +99,12 @@ import {shouldShowTrackInTimeline} from './Timeline/should-show-track-in-timelin
 import {scrollableRef} from './Timeline/timeline-refs';
 import {
 	getTimelineSelectionFromNodePathInfo,
+	getTimelineSelectionKey,
 	useCurrentTimelineSelectionStateAsRef,
 	useTimelineSelection,
 } from './Timeline/TimelineSelection';
 import {getOriginalLocationFromStack} from './Timeline/TimelineStack/get-stack';
+import {useAddMarker} from './Timeline/use-add-marker';
 import {useCompactSeries} from './Timeline/use-compact-series';
 import {useSequenceSourceLocation} from './Timeline/use-sequence-source-location';
 import {
@@ -220,9 +235,9 @@ const resolveAssetPath = ({
 };
 
 const WebMcpSelectionSync: FC<{
-	readonly currentSelectionRef: MutableRefObject<string | null>;
+	readonly getCurrentSelectionRef: MutableRefObject<() => string | null>;
 	readonly selectedSequenceRef: MutableRefObject<WebMcpSequence | null>;
-}> = ({currentSelectionRef, selectedSequenceRef}) => {
+}> = ({getCurrentSelectionRef, selectedSequenceRef}) => {
 	const {selectedItems} = useTimelineSelection();
 	const selectedItem = selectedItems.length === 1 ? selectedItems[0] : null;
 	const sourceTrack = useTrackForSelection(selectedItem);
@@ -248,7 +263,8 @@ const WebMcpSelectionSync: FC<{
 	);
 	const currentStack = track?.sequence.getStack() ?? null;
 	const currentResolvedLocation = stack === currentStack ? location : null;
-	const currentSelection = useMemo(() => {
+	const propStatuses = useContext(Internals.VisualModePropStatusesRefContext);
+	getCurrentSelectionRef.current = () => {
 		if (
 			selectedItems.length !== 1 ||
 			selectedItem === null ||
@@ -259,7 +275,7 @@ const WebMcpSelectionSync: FC<{
 		}
 
 		let name: string | null;
-		if (selectedItem.type === 'sequence') {
+		if (selectedItem.type === 'sequence' || selectedItem.type === 'marker') {
 			name =
 				track.sequence.displayName ||
 				track.sequence.controls?.componentName ||
@@ -275,15 +291,7 @@ const WebMcpSelectionSync: FC<{
 		} else if (selectedItem.type === 'sequence-effect-prop') {
 			name = `Effect property "${selectedItem.key}"`;
 		} else {
-			const field = parseKeyframeFieldFromNodePath(
-				selectedItem.nodePathInfo.auxiliaryKeys,
-			);
-			name =
-				field?.type === 'sequence'
-					? `Property "${field.fieldKey}"`
-					: field?.type === 'effect'
-						? `Effect property "${field.fieldKey}"`
-						: null;
+			name = getKeyframeContextName(selectedItem, track, propStatuses.current);
 		}
 
 		return formatContextForAgents({
@@ -291,30 +299,58 @@ const WebMcpSelectionSync: FC<{
 			name,
 			root: window.remotion_cwd,
 		});
-	}, [currentResolvedLocation, selectedItem, selectedItems.length, track]);
-	currentSelectionRef.current = currentSelection;
+	};
+
 	selectedSequenceRef.current =
-		track === null ? null : serializeSequence(track);
+		track === null || selectedItem?.type === 'marker'
+			? null
+			: serializeSequence(track);
 
 	return null;
 };
 
 export const WebMcp: FC = () => {
+	const {getSplitters, setSplitterPosition} = useContext(
+		SplitterImperativeContext,
+	);
+	const {
+		visible: audioLevelsVisible,
+		setVisible: setAudioLevelsVisible,
+		levels: audioLevels,
+	} = useContext(AudioLevelsContext);
+	const audioLevelsVisibleRef = useRef(audioLevelsVisible);
+	audioLevelsVisibleRef.current = audioLevelsVisible;
 	const calculateTimeline = useTimelineCalculator();
 	const compactSeries = useCompactSeries();
+	const revealBufferingHandle = useRevealBufferingHandle();
 	const compactSeriesRef = useRef(compactSeries);
 	compactSeriesRef.current = compactSeries;
-	const {addCaptionJob, addVideoMattingJob} = useContext(RenderQueueContext);
+	const {addCaptionJob, addVideoMattingJob, captionJobs, cancelClientJob} =
+		useContext(RenderQueueContext);
+	const captionJobsRef = useRef(captionJobs);
+	captionJobsRef.current = captionJobs;
 	const renderQueueActions = useContext(RenderQueueActionsContext);
 	const renderJobRetry = useRenderJobRetry();
 	const staticFiles = useStaticFiles();
 	const timelineSelectionRef = useCurrentTimelineSelectionStateAsRef();
-	const currentSelectionRef = useRef<string | null>(null);
+	const commitGuide = useCommitGuide();
+	const removeGuide = useRemoveGuide();
+	const updateGuidePosition = useUpdateGuidePosition();
+	const {addMarker} = useAddMarker();
+	const addMarkerRef = useRef(addMarker);
+	addMarkerRef.current = addMarker;
+	const getCurrentSelectionRef = useRef<() => string | null>(() => null);
 	const selectedSequenceRef = useRef<WebMcpSequence | null>(null);
 	const {canvasContent, compositions, folders} = useContext(
 		Internals.CompositionManager,
 	);
 	const video = Internals.useVideo();
+	const playbackRange = useTimelineInOutFramePosition();
+	const playbackRangeRef = useRef({
+		id: video?.id ?? null,
+		range: playbackRange,
+	});
+	playbackRangeRef.current = {id: video?.id ?? null, range: playbackRange};
 	const compositionManagerRef = useContext(
 		Internals.CompositionManagerRefContext,
 	);
@@ -328,8 +364,9 @@ export const WebMcp: FC = () => {
 	const {setZoom: setTimelineZoom, zoom: timelineZoomMap} =
 		useContext(TimelineZoomCtx);
 	const selectComposition = useSelectComposition();
-	const {editorShowGuides, guidesList, setEditorShowGuides, setGuidesList} =
-		useContext(EditorShowGuidesContext);
+	const {editorShowGuides, guidesListRef, setEditorShowGuides} = useContext(
+		EditorShowGuidesContext,
+	);
 	const sequencesRef = useContext(Internals.SequenceManagerRefContext);
 	const propStatusesRef = useContext(
 		Internals.VisualModePropStatusesRefContext,
@@ -379,8 +416,6 @@ export const WebMcp: FC = () => {
 	const resolvedComposition = video?.id === currentComposition ? video : null;
 	const resolvedCompositionRef = useRef(resolvedComposition);
 	resolvedCompositionRef.current = resolvedComposition;
-	const guidesListRef = useRef(guidesList);
-	guidesListRef.current = guidesList;
 	const editorShowGuidesRef = useRef(editorShowGuides);
 	editorShowGuidesRef.current = editorShowGuides;
 	const mediaVolumeRef = useRef(mediaVolume);
@@ -494,6 +529,100 @@ export const WebMcp: FC = () => {
 				);
 		};
 
+		const getCurrentMarkers = () => {
+			const compositionId = currentCompositionRef.current;
+			if (compositionId === null) {
+				return [];
+			}
+
+			const selectedKeys = new Set(
+				timelineSelectionRef.current.selectedItems.map(getTimelineSelectionKey),
+			);
+			const mounted =
+				resolvedCompositionRef.current === null
+					? []
+					: getEditorMarkers(
+							calculateTimeline({
+								sequences: sequencesRef.current,
+								overrideIdsToNodePaths: overrideIdToNodePathMappingsRef.current,
+								compositions: compositionsRef.current,
+								showConnectedCompositionChildren: compactSeriesRef.current,
+							}).tracks,
+						);
+			const deletions = Internals.OptimisticSequenceDeletion.getSnapshot();
+			return getOptimisticMarkers(compositionId, mounted).flatMap(
+				({track, ...marker}) => {
+					const nodePathInfo = track?.nodePathInfo ?? null;
+					if (
+						Internals.OptimisticSequenceDeletion.isDeleted(
+							nodePathInfo?.sequenceSubscriptionKey ?? null,
+							deletions,
+						)
+					) {
+						return [];
+					}
+
+					return [
+						{
+							nodePathInfo,
+							marker: {
+								...marker,
+								stack: track?.sequence.getStack() ?? null,
+								selectable: nodePathInfo !== null,
+								selected:
+									nodePathInfo !== null &&
+									selectedKeys.has(
+										getTimelineSelectionKey({type: 'marker', nodePathInfo}),
+									),
+							},
+						},
+					];
+				},
+			);
+		};
+
+		const removeMarkers = async (
+			markers: ReturnType<typeof getCurrentMarkers>,
+		) => {
+			const nodePathInfos = new Map(
+				markers.flatMap(({nodePathInfo}) =>
+					nodePathInfo === null
+						? []
+						: [
+								[
+									getTimelineSelectionKey({type: 'marker', nodePathInfo}),
+									nodePathInfo,
+								] as const,
+							],
+				),
+			);
+			if (nodePathInfos.size === 0) {
+				return [];
+			}
+
+			const result = await deleteNodes({
+				nodes: [...nodePathInfos.values()].map(({sequenceSubscriptionKey}) => ({
+					fileName: sequenceSubscriptionKey.absolutePath,
+					nodePath: sequenceSubscriptionKey.nodePath,
+				})),
+			});
+			if (!result.success) {
+				throw new Error(result.reason);
+			}
+
+			const {selectedItems, selectItems} = timelineSelectionRef.current;
+			const remainingItems = selectedItems.filter(
+				(item) => !nodePathInfos.has(getTimelineSelectionKey(item)),
+			);
+			if (remainingItems.length !== selectedItems.length) {
+				selectItems(remainingItems);
+			}
+
+			return markers.flatMap(({marker, nodePathInfo}) =>
+				nodePathInfo === null ? [] : [marker.markerId],
+			);
+		};
+
 		Promise.all([
 			modelContext.registerTool(
 				{
@@ -553,7 +682,7 @@ export const WebMcp: FC = () => {
 					name: 'transcribe_asset',
 					title: 'Transcribe Studio asset',
 					description:
-						'Transcribe an audio or video asset from the public folder into Remotion Caption[] JSON and add the work to the Jobs queue. If assetPath is omitted, the asset currently open in Studio is used.',
+						'Queue transcription of an audio or video asset from the public folder into Remotion Caption[] JSON. A successful response acknowledges queuing. Read get_transcription_jobs for progress and the outcome. If assetPath is omitted, the asset currently open in Studio is used.',
 					inputSchema: {
 						type: 'object',
 						properties: {
@@ -740,6 +869,97 @@ export const WebMcp: FC = () => {
 							topK,
 						});
 						return {jobId, outputPath, success: true};
+					},
+				},
+				{signal: controller.signal},
+			),
+			modelContext.registerTool(
+				{
+					name: 'get_transcription_jobs',
+					title: 'Get Studio transcription jobs',
+					description:
+						'Read the transcription jobs in this Studio tab, including their source, output destination, status, progress, errors, caption count and cancellation availability. Includes jobs started in the UI or by transcribe_asset. Available in all Studio modes. A reload clears the tab-local queue.',
+					inputSchema: {
+						type: 'object',
+						properties: {},
+						additionalProperties: false,
+					},
+					annotations: {readOnlyHint: true},
+					execute: () =>
+						Promise.resolve({
+							jobs: captionJobsRef.current.map((job) => ({
+								id: job.id,
+								displayName: job.displayName,
+								src: job.src,
+								output:
+									job.target === null
+										? {type: 'file', path: job.outName}
+										: {type: 'composition', fileName: job.target.fileName},
+								status: job.status,
+								canCancel: job.status === 'running',
+								progress:
+									job.status === 'running' || job.status === 'saving'
+										? job.progress.value
+										: job.status === 'done'
+											? 1
+											: job.status === 'idle'
+												? 0
+												: null,
+								progressMessage:
+									job.status === 'running' || job.status === 'saving'
+										? job.progress.message
+										: null,
+								captionCount: job.status === 'done' ? job.captionCount : null,
+								error:
+									job.status === 'failed'
+										? {
+												message: job.error.message,
+												stack: job.error.stack ?? null,
+											}
+										: null,
+							})),
+						}),
+				},
+				{signal: controller.signal},
+			),
+			modelContext.registerTool(
+				{
+					name: 'cancel_transcription_job',
+					title: 'Cancel Studio transcription job',
+					description:
+						'Request cancellation of a running transcription using the same action as Studio. Read jobId and canCancel from get_transcription_jobs. Available in all Studio modes for jobs running in this tab. A requested result acknowledges the cancellation request. Read get_transcription_jobs for the terminal outcome.',
+					inputSchema: {
+						type: 'object',
+						properties: {
+							jobId: {
+								type: 'string',
+								minLength: 1,
+								description:
+									'The transcription job id returned by get_transcription_jobs.',
+							},
+						},
+						required: ['jobId'],
+						additionalProperties: false,
+					},
+					annotations: {readOnlyHint: false},
+					execute: ({jobId}) => {
+						if (typeof jobId !== 'string' || jobId.length === 0) {
+							throw new Error('jobId must be a non-empty string.');
+						}
+
+						const job = captionJobsRef.current.find(
+							(item) => item.id === jobId,
+						);
+						if (!job) {
+							return Promise.resolve({jobId, status: 'not-found'});
+						}
+
+						if (job.status !== 'running') {
+							return Promise.resolve({jobId, status: 'not-cancellable'});
+						}
+
+						cancelClientJob(job.id);
+						return Promise.resolve({jobId, status: 'requested'});
 					},
 				},
 				{signal: controller.signal},
@@ -1149,13 +1369,12 @@ export const WebMcp: FC = () => {
 										status: operation.status,
 										effectIds:
 											operation.action.type === 'delete' ||
-											operation.action.type === 'duplicate'
+											operation.action.type === 'duplicate' ||
+											operation.action.type === 'reorder'
 												? operation.action.ids
-												: operation.action.type === 'reorder'
-													? [operation.action.id]
-													: operation.action.type === 'restore'
-														? operation.action.items.map((item) => item.id)
-														: operation.addedIds,
+												: operation.action.type === 'restore'
+													? operation.action.items.map((item) => item.id)
+													: operation.addedIds,
 									})),
 							);
 						const pendingEffectDeletions =
@@ -1573,7 +1792,7 @@ export const WebMcp: FC = () => {
 
 						const currentFrame = getCurrentFrame();
 						const selectableOutlines =
-							CanvasInternals.getCanvasSelectableOutlines({
+							EditorInternals.getCanvasSelectableOutlines({
 								tracks: calculateTimeline({
 									sequences: sequencesRef.current,
 									overrideIdsToNodePaths:
@@ -1623,10 +1842,9 @@ export const WebMcp: FC = () => {
 								if (outlineStack !== null) {
 									let promise = contextByStack.get(outlineStack);
 									if (!promise) {
-										promise = getOriginalLocationFromStack(
-											outlineStack,
-											'sequence',
-										).catch(() => null);
+										promise = getOriginalLocationFromStack(outlineStack).catch(
+											() => null,
+										);
 										contextByStack.set(outlineStack, promise);
 									}
 
@@ -1680,10 +1898,275 @@ export const WebMcp: FC = () => {
 			),
 			modelContext.registerTool(
 				{
+					name: 'get_diagnostics',
+					title: 'Get Studio diagnostics',
+					description:
+						'Read cumulative audio iterator and buffering handle creation counts, the number of internal buffering states triggered, and the number of currently open Mediabunny sinks. Available in every Studio mode, even when the diagnostics window is hidden.',
+					inputSchema: {
+						type: 'object',
+						properties: {},
+						additionalProperties: false,
+					},
+					annotations: {readOnlyHint: true},
+					execute: () => Promise.resolve({...Internals.playbackDiagnostics}),
+				},
+				{signal: controller.signal},
+			),
+			modelContext.registerTool(
+				{
+					name: 'reset_buffering_handles_created',
+					title: 'Reset buffering handle count',
+					description:
+						'Reset the buffering handles created counter to zero without changing active buffering handles or other diagnostics counters. Available in every Studio mode, even when the diagnostics window is hidden.',
+					inputSchema: {
+						type: 'object',
+						properties: {},
+						additionalProperties: false,
+					},
+					annotations: {readOnlyHint: false},
+					execute: () => {
+						Internals.playbackDiagnostics.bufferingHandlesCreated = 0;
+						return Promise.resolve({...Internals.playbackDiagnostics});
+					},
+				},
+				{signal: controller.signal},
+			),
+			modelContext.registerTool(
+				{
+					name: 'set_buffering_tracing',
+					title: 'Set buffering tracing',
+					description:
+						'Enable or disable detailed buffering tracing requested through WebMCP. The Diagnostics panel also enables tracing while visible. Enable before reproducing a stall to capture future handles, their owning layers, and creation stacks. Available in every Studio mode.',
+					inputSchema: {
+						type: 'object',
+						properties: {enabled: {type: 'boolean'}},
+						required: ['enabled'],
+						additionalProperties: false,
+					},
+					annotations: {readOnlyHint: false},
+					execute: ({enabled}) => {
+						if (typeof enabled !== 'boolean') {
+							throw new Error('enabled must be a boolean.');
+						}
+
+						Internals.bufferingDiagnostics.setEnabled('webmcp', enabled);
+						return getBufferingEvents({limit: 20, afterId: null});
+					},
+				},
+				{signal: controller.signal},
+			),
+			modelContext.registerTool(
+				{
+					name: 'get_buffering_events',
+					title: 'Get buffering events',
+					description:
+						'Read recorded buffering episodes, contributing handles, owning layers, source locations, and creation stacks. Requires tracing enabled before reproduction through the Diagnostics panel or set_buffering_tracing. Returns up to 100 events, newest last. Available in every Studio mode.',
+					inputSchema: {
+						type: 'object',
+						properties: {
+							limit: {type: 'integer', minimum: 1, maximum: 100, default: 20},
+							afterId: {
+								type: 'integer',
+								minimum: 0,
+								description:
+									'Only return events with a greater ID. Omit to include updates to existing events.',
+							},
+						},
+						additionalProperties: false,
+					},
+					annotations: {readOnlyHint: true},
+					execute: ({limit = 20, afterId = null}) => {
+						if (
+							typeof limit !== 'number' ||
+							!Number.isInteger(limit) ||
+							limit < 1 ||
+							limit > 100
+						) {
+							throw new Error('limit must be an integer between 1 and 100.');
+						}
+
+						if (
+							afterId !== null &&
+							(typeof afterId !== 'number' ||
+								!Number.isInteger(afterId) ||
+								afterId < 0)
+						) {
+							throw new Error('afterId must be a non-negative integer.');
+						}
+
+						return getBufferingEvents({limit, afterId});
+					},
+				},
+				{signal: controller.signal},
+			),
+			modelContext.registerTool(
+				{
+					name: 'clear_buffering_events',
+					title: 'Clear completed buffering events',
+					description:
+						'Clear completed buffering episodes and the dropped-event count, preserving active episodes and all diagnostics counters. Available in every Studio mode.',
+					inputSchema: {
+						type: 'object',
+						properties: {},
+						additionalProperties: false,
+					},
+					annotations: {readOnlyHint: false},
+					execute: () => {
+						Internals.bufferingDiagnostics.clear();
+						return getBufferingEvents({limit: 20, afterId: null});
+					},
+				},
+				{signal: controller.signal},
+			),
+			modelContext.registerTool(
+				{
+					name: 'reveal_buffering_handle',
+					title: 'Reveal buffering handle',
+					description:
+						'Pause playback, select the recorded composition, seek to the start of its buffering episode, and reveal the handle’s owning layer in the timeline and Inspector. Uses event and handle IDs from get_buffering_events. Available wherever composition timeline selection is available, including detached, deployed, and remotion.new. Errors if the recorded composition or layer can no longer be found.',
+					inputSchema: {
+						type: 'object',
+						properties: {
+							eventId: {type: 'integer', minimum: 1},
+							handleId: {type: 'integer', minimum: 1},
+						},
+						required: ['eventId', 'handleId'],
+						additionalProperties: false,
+					},
+					annotations: {readOnlyHint: false},
+					execute: ({eventId, handleId}) => {
+						if (
+							typeof eventId !== 'number' ||
+							!Number.isInteger(eventId) ||
+							eventId < 1 ||
+							typeof handleId !== 'number' ||
+							!Number.isInteger(handleId) ||
+							handleId < 1
+						) {
+							throw new Error(
+								'eventId and handleId must be positive integers.',
+							);
+						}
+
+						return revealBufferingHandle(eventId, handleId);
+					},
+				},
+				{signal: controller.signal},
+			),
+			modelContext.registerTool(
+				{
+					name: 'get_audio_levels',
+					title: 'Get Studio audio levels',
+					description:
+						'Read whether the Audio Levels panel is visible and the current left and right sample peaks in dBFS. Levels are null while the panel is hidden or audio is unavailable.',
+					inputSchema: {
+						type: 'object',
+						properties: {},
+						additionalProperties: false,
+					},
+					annotations: {readOnlyHint: true},
+					execute: () =>
+						Promise.resolve({
+							visible: audioLevelsVisibleRef.current,
+							levels: audioLevels.current,
+						}),
+				},
+				{signal: controller.signal},
+			),
+			modelContext.registerTool(
+				{
+					name: 'set_audio_levels_visible',
+					title: 'Set Studio audio levels visibility',
+					description:
+						'Show or hide the Audio Levels panel to the right of the timeline. Saves the preference in this browser and works in every Studio mode.',
+					inputSchema: {
+						type: 'object',
+						properties: {
+							visible: {
+								type: 'boolean',
+								description:
+									'Whether the Audio Levels panel should be visible.',
+							},
+						},
+						required: ['visible'],
+						additionalProperties: false,
+					},
+					annotations: {readOnlyHint: false},
+					execute: ({visible}) => {
+						if (typeof visible !== 'boolean') {
+							throw new Error('visible must be a boolean.');
+						}
+
+						audioLevelsVisibleRef.current = visible;
+						setAudioLevelsVisible(() => visible);
+
+						return Promise.resolve({visible});
+					},
+				},
+				{signal: controller.signal},
+			),
+			modelContext.registerTool(
+				{
+					name: 'get_splitters',
+					title: 'Get Studio panel dividers',
+					description:
+						'Read the mounted, visible Studio panel dividers, their orientation, first-pane size and effective bounds in CSS pixels, and pointer-drag state. Available in every Studio mode.',
+					inputSchema: {
+						type: 'object',
+						properties: {},
+						additionalProperties: false,
+					},
+					annotations: {readOnlyHint: true},
+					execute: () => Promise.resolve({splitters: getSplitters()}),
+				},
+				{signal: controller.signal},
+			),
+			modelContext.registerTool(
+				{
+					name: 'set_splitter_position',
+					title: 'Resize Studio panel',
+					description:
+						'Set the first-pane size of a Studio panel divider in CSS pixels from the start of its container. Horizontal dividers control height and vertical dividers control width. Clamps to current bounds, saves the preference in this browser, and returns the effective divider state. Calls for unavailable or actively dragged dividers return an error. Available in every Studio mode.',
+					inputSchema: {
+						type: 'object',
+						properties: {
+							id: {
+								type: 'string',
+								description: 'A divider ID returned by get_splitters.',
+							},
+							positionInPixels: {
+								type: 'number',
+								description:
+									'The requested first-pane size in CSS pixels from the start of its container.',
+							},
+						},
+						required: ['id', 'positionInPixels'],
+						additionalProperties: false,
+					},
+					annotations: {readOnlyHint: false},
+					execute: ({id, positionInPixels}) => {
+						if (typeof id !== 'string' || id.trim().length === 0) {
+							throw new Error('id must be a non-empty string.');
+						}
+
+						if (
+							typeof positionInPixels !== 'number' ||
+							!Number.isFinite(positionInPixels)
+						) {
+							throw new Error('positionInPixels must be a finite number.');
+						}
+
+						return Promise.resolve(setSplitterPosition(id, positionInPixels));
+					},
+				},
+				{signal: controller.signal},
+			),
+			modelContext.registerTool(
+				{
 					name: 'get_playback_state',
 					title: 'Get Studio playback state',
 					description:
-						'Read the current frame, frame rate, duration, playing state, audio state, playback rate, looping state, and normalized timeline zoom for the composition or ready audio/video asset or render-output preview. All playback fields are null for unsupported or unready content. Render outputs have no timeline zoom and expose playbackStartFrame for returning to their last playback start with pause and seek_to_frame.',
+						'Read the current frame, frame rate, duration, marked in/out points, playing state, audio state, playback rate, looping state, and normalized timeline zoom for the composition or ready audio/video asset or render-output preview. Marked points are inclusive, with null for an unset boundary. All playback fields are null for unsupported or unready content. Render outputs return null for inFrame, outFrame and timelineZoom, and expose playbackStartFrame for returning to their last playback start with pause and seek_to_frame.',
 					inputSchema: {
 						type: 'object',
 						properties: {},
@@ -1699,6 +2182,8 @@ export const WebMcp: FC = () => {
 								playbackStartFrame: null,
 								fps: null,
 								durationInFrames: null,
+								inFrame: null,
+								outFrame: null,
 								playing: null,
 								muted: null,
 								volume: null,
@@ -1716,6 +2201,8 @@ export const WebMcp: FC = () => {
 								playbackStartFrame: state.playbackStartFrame,
 								fps: state.fps,
 								durationInFrames: state.durationInFrames,
+								inFrame: null,
+								outFrame: null,
 								playing: state.playing,
 								muted: state.muted,
 								volume: state.volume,
@@ -1726,6 +2213,10 @@ export const WebMcp: FC = () => {
 						}
 
 						const {durationInFrames} = target;
+						const range =
+							playbackRangeRef.current.id === target.id
+								? playbackRangeRef.current.range
+								: null;
 						const timelineViewportWidth =
 							scrollableRef.current?.clientWidth ?? 0;
 						const minZoom = getTimelineMinZoom({
@@ -1744,6 +2235,8 @@ export const WebMcp: FC = () => {
 							playbackStartFrame: null,
 							fps: target.fps,
 							durationInFrames: target.durationInFrames,
+							inFrame: range?.inFrame ?? null,
+							outFrame: range?.outFrame ?? null,
 							playing: durationInFrames > 1 && isPlaying(),
 							muted: playerMutedRef.current,
 							volume: mediaVolumeRef.current,
@@ -1763,7 +2256,7 @@ export const WebMcp: FC = () => {
 					name: 'get_selection',
 					title: 'Get Studio selection',
 					description:
-						'Read the current frame of the selected composition, asset, or render output, and the source-code context for the selected item. The frame is 0 when there is no ready playhead. The selection matches "Copy context for agents".',
+						'Read the current frame of the selected composition, asset, or render output and all selected timeline items. A single supported item also includes its source-code context from "Copy context for agents". The frame is 0 when there is no ready playhead.',
 					inputSchema: {
 						type: 'object',
 						properties: {},
@@ -1772,18 +2265,92 @@ export const WebMcp: FC = () => {
 					annotations: {readOnlyHint: true},
 					execute: () => {
 						const target = getCurrentPlaybackTarget();
+						const {selectedItems} = timelineSelectionRef.current;
+						const findTrack = createTrackLookupForNodePathInfo(
+							selectedItems.some((item) => item.type !== 'guide')
+								? calculateTimeline({
+										sequences: sequencesRef.current,
+										overrideIdsToNodePaths:
+											overrideIdToNodePathMappingsRef.current,
+									}).tracks
+								: [],
+						);
 						return Promise.resolve({
 							currentFrame:
 								target?.type === 'timeline'
 									? getCurrentFrame()
 									: (target?.state.frame ?? 0),
-							currentSelection: currentSelectionRef.current,
+							currentSelection: getCurrentSelectionRef.current(),
 							currentContent: currentContentRef.current,
 							selectionType:
-								timelineSelectionRef.current.selectedItems.length === 1
-									? timelineSelectionRef.current.selectedItems[0].type
-									: null,
+								selectedItems.length === 1 ? selectedItems[0].type : null,
 							selectedSequence: selectedSequenceRef.current,
+							selectedItems: selectedItems.map((item) => {
+								if (item.type === 'guide') {
+									return {type: item.type, guideId: item.guideId};
+								}
+
+								const track = findTrack(item.nodePathInfo);
+								const sequenceId = track?.sequence.id ?? null;
+								switch (item.type) {
+									case 'sequence':
+									case 'sequence-all-effects':
+										return {type: item.type, sequenceId};
+									case 'marker':
+										return {
+											type: item.type,
+											markerId:
+												sequenceId === null ? null : getMarkerId(sequenceId),
+										};
+									case 'sequence-prop':
+										return {type: item.type, sequenceId, fieldKey: item.key};
+									case 'sequence-effect':
+										return {type: item.type, sequenceId, effectIndex: item.i};
+									case 'sequence-effect-prop':
+										return {
+											type: item.type,
+											sequenceId,
+											effectIndex: item.i,
+											fieldKey: item.key,
+										};
+									default: {
+										const field = parseKeyframeFieldFromNodePath(
+											item.nodePathInfo.auxiliaryKeys,
+										);
+										const range = track
+											? getSelectionCallbackRange(
+													item,
+													track,
+													field,
+													propStatusesRef.current,
+												)
+											: null;
+										const fieldKey = field?.fieldKey ?? null;
+										const effectIndex =
+											field?.type === 'effect' ? field.effectIndex : null;
+										return item.type === 'keyframe'
+											? {
+													type: item.type,
+													sequenceId,
+													fieldKey,
+													effectIndex,
+													frame: item.frame,
+													callbackFrame: range?.from ?? null,
+												}
+											: {
+													type: item.type,
+													sequenceId,
+													fieldKey,
+													effectIndex,
+													fromFrame: item.fromFrame,
+													toFrame: item.toFrame,
+													fromCallbackFrame: range?.from ?? null,
+													toCallbackFrame: range?.to ?? null,
+													segmentIndex: item.segmentIndex,
+												};
+									}
+								}
+							}),
 						});
 					},
 				},
@@ -1818,7 +2385,68 @@ export const WebMcp: FC = () => {
 												orientation: guide.orientation,
 												position: guide.position,
 												visible: guidesAreVisible && guide.show,
+												selected:
+													timelineSelectionRef.current.selectedItems.some(
+														(item) =>
+															item.type === 'guide' &&
+															item.guideId === guide.id,
+													),
 											})),
+						});
+					},
+				},
+				{signal: controller.signal},
+			),
+			modelContext.registerTool(
+				{
+					name: 'select_guide',
+					title: 'Select Studio guide',
+					description:
+						'Select one guide from the current composition and show all vertical and horizontal guides in the inspector. Replaces the selection; null clears it. Available wherever Studio selection is enabled.',
+					inputSchema: {
+						type: 'object',
+						properties: {
+							guideId: {type: ['string', 'null'], minLength: 1},
+						},
+						required: ['guideId'],
+						additionalProperties: false,
+					},
+					annotations: {readOnlyHint: false},
+					execute: ({guideId}) => {
+						if (
+							guideId !== null &&
+							(typeof guideId !== 'string' || guideId.length === 0)
+						) {
+							throw new Error('guideId must be a non-empty string or null.');
+						}
+
+						const compositionId = currentCompositionRef.current;
+						if (compositionId === null) {
+							throw new Error('No composition is currently selected.');
+						}
+
+						if (!timelineSelectionRef.current.canSelect) {
+							throw new Error('Studio guide selection is unavailable.');
+						}
+
+						if (
+							guideId !== null &&
+							!guidesListRef.current.some(
+								(guide) =>
+									guide.id === guideId &&
+									guide.compositionId === compositionId &&
+									guide.show,
+							)
+						) {
+							throw new Error('Guide not found in the current composition.');
+						}
+
+						timelineSelectionRef.current.selectItems(
+							guideId === null ? [] : [{type: 'guide', guideId}],
+						);
+						return Promise.resolve({
+							currentContent: currentContentRef.current,
+							selectedGuideId: guideId,
 						});
 					},
 				},
@@ -1909,10 +2537,7 @@ export const WebMcp: FC = () => {
 							show: true,
 							compositionId,
 						};
-						const nextGuides = [...guidesListRef.current, guide];
-						guidesListRef.current = nextGuides;
-						setGuidesList(() => nextGuides);
-						persistGuidesList(nextGuides);
+						commitGuide({guideId: guide.id, guide, select: false});
 						editorShowGuidesRef.current = true;
 						setEditorShowGuides(() => true);
 
@@ -1923,6 +2548,67 @@ export const WebMcp: FC = () => {
 								orientation: guide.orientation,
 								position: guide.position,
 								visible: true,
+							},
+						});
+					},
+				},
+				{signal: controller.signal},
+			),
+			modelContext.registerTool(
+				{
+					name: 'update_guide',
+					title: 'Move Studio guide',
+					description:
+						'Move an existing guide in the current composition using the same position update as the Inspector. Position is rounded to whole composition pixels and may be negative. Available in every Studio mode.',
+					inputSchema: {
+						type: 'object',
+						properties: {
+							guideId: {type: 'string', minLength: 1},
+							position: {
+								type: 'number',
+								description:
+									'The guide position in composition pixels. Vertical guides use an x-coordinate and horizontal guides use a y-coordinate.',
+							},
+						},
+						required: ['guideId', 'position'],
+						additionalProperties: false,
+					},
+					annotations: {readOnlyHint: false},
+					execute: ({guideId, position}) => {
+						if (typeof guideId !== 'string' || guideId.length === 0) {
+							throw new Error('guideId must be a non-empty string.');
+						}
+
+						if (typeof position !== 'number' || !Number.isFinite(position)) {
+							throw new Error('position must be a finite number.');
+						}
+
+						const compositionId = currentCompositionRef.current;
+						if (compositionId === null) {
+							throw new Error('No composition is currently selected.');
+						}
+
+						const guide = guidesListRef.current.find(
+							(candidate) =>
+								candidate.id === guideId &&
+								candidate.compositionId === compositionId,
+						);
+						if (!guide) {
+							throw new Error(
+								`Guide ${guideId} not found in the current composition.`,
+							);
+						}
+
+						flushSync(() => {
+							updateGuidePosition({guideId, position, persist: true});
+						});
+						return Promise.resolve({
+							currentContent: currentContentRef.current,
+							guide: {
+								id: guideId,
+								orientation: guide.orientation,
+								position: Math.round(position),
+								visible: editorShowGuidesRef.current,
 							},
 						});
 					},
@@ -1969,27 +2655,309 @@ export const WebMcp: FC = () => {
 							);
 						}
 
-						const nextGuides = guidesListRef.current.filter(
-							(guide) =>
-								guide.id !== guideId || guide.compositionId !== compositionId,
-						);
-						guidesListRef.current = nextGuides;
-						setGuidesList(() => nextGuides);
-						persistGuidesList(nextGuides);
-
-						const removedGuideWasSelected =
-							timelineSelectionRef.current.selectedItems.some(
-								(item) => item.type === 'guide' && item.guideId === guideId,
-							);
-						if (removedGuideWasSelected) {
-							timelineSelectionRef.current.clearSelection();
-						}
+						removeGuide(guideId);
 
 						return Promise.resolve({
 							currentContent: currentContentRef.current,
 							guideId,
 							removed: true,
 						});
+					},
+				},
+				{signal: controller.signal},
+			),
+			modelContext.registerTool(
+				{
+					name: 'get_markers',
+					title: 'Get Studio markers',
+					description:
+						'Read the current composition’s markers in frame order. The list reflects additions and removals immediately and includes markers outside the composition duration.',
+					inputSchema: {
+						type: 'object',
+						properties: {},
+						additionalProperties: false,
+					},
+					annotations: {readOnlyHint: true},
+					execute: () => {
+						return Promise.resolve({
+							currentContent: currentContentRef.current,
+							markers: getCurrentMarkers().map(({marker}) => marker),
+						});
+					},
+				},
+				{signal: controller.signal},
+			),
+			modelContext.registerTool(
+				{
+					name: 'select_marker',
+					title: 'Select Studio marker',
+					description:
+						'Select one marker from the current composition and show it in the inspector. Replaces the selection; null clears it. Does not move the playhead. Available wherever Studio selection is enabled.',
+					inputSchema: {
+						type: 'object',
+						properties: {
+							markerId: {
+								type: ['string', 'null'],
+								minLength: 1,
+								description: 'The marker ID returned by get_markers.',
+							},
+						},
+						required: ['markerId'],
+						additionalProperties: false,
+					},
+					annotations: {readOnlyHint: false},
+					execute: ({markerId}) => {
+						if (
+							markerId !== null &&
+							(typeof markerId !== 'string' || markerId.length === 0)
+						) {
+							throw new Error('markerId must be a non-empty string or null.');
+						}
+
+						if (currentCompositionRef.current === null) {
+							throw new Error('No composition is currently selected.');
+						}
+
+						if (!timelineSelectionRef.current.canSelect) {
+							throw new Error('Studio marker selection is unavailable.');
+						}
+
+						const nodePathInfo =
+							markerId === null
+								? null
+								: (getCurrentMarkers().find(
+										({marker}) => marker.markerId === markerId,
+									)?.nodePathInfo ?? null);
+						if (markerId !== null && nodePathInfo === null) {
+							throw new Error(
+								`Marker ${markerId} not found in the current composition, or its source is unavailable.`,
+							);
+						}
+
+						timelineSelectionRef.current.selectItems(
+							nodePathInfo === null ? [] : [{type: 'marker', nodePathInfo}],
+						);
+						return Promise.resolve({
+							currentContent: currentContentRef.current,
+							selectedMarkerId: markerId,
+						});
+					},
+				},
+				{signal: controller.signal},
+			),
+			modelContext.registerTool(
+				{
+					name: 'add_marker',
+					title: 'Add Studio marker',
+					description:
+						'Add a <Marker> to the current composition using the Studio action. get_markers shows the new marker immediately. Success means the marker was saved to source.',
+					inputSchema: {
+						type: 'object',
+						properties: {
+							from: {
+								type: ['integer', 'null'],
+								minimum: 0,
+								description:
+									'The zero-based composition frame to mark. null uses the current frame.',
+							},
+							durationInFrames: {
+								type: 'integer',
+								minimum: 1,
+								default: 1,
+								description:
+									'The number of frames to mark, including the start frame.',
+							},
+							name: {
+								type: ['string', 'null'],
+								description:
+									'The marker name in the inspector. null adds an unnamed marker.',
+							},
+							children: {
+								type: ['string', 'null'],
+								description: 'The note shown in the marker tooltip.',
+							},
+							color: {
+								type: ['string', 'null'],
+								description:
+									'A CSS color for the marker. null uses the default color.',
+							},
+						},
+						required: ['from', 'name', 'color'],
+						additionalProperties: false,
+					},
+					annotations: {readOnlyHint: false},
+					execute: async ({
+						from,
+						durationInFrames = 1,
+						name,
+						children = null,
+						color,
+					}) => {
+						if (
+							from !== null &&
+							(typeof from !== 'number' || !Number.isInteger(from) || from < 0)
+						) {
+							throw new Error('from must be a non-negative integer or null.');
+						}
+
+						if (
+							typeof durationInFrames !== 'number' ||
+							!Number.isInteger(durationInFrames) ||
+							durationInFrames < 1
+						) {
+							throw new Error('durationInFrames must be a positive integer.');
+						}
+
+						if (name !== null && typeof name !== 'string') {
+							throw new Error('name must be a string or null.');
+						}
+
+						if (children !== null && typeof children !== 'string') {
+							throw new Error('children must be a string or null.');
+						}
+
+						if (
+							color !== null &&
+							(typeof color !== 'string' || color.length === 0)
+						) {
+							throw new Error('color must be a non-empty string or null.');
+						}
+
+						const composition = resolvedCompositionRef.current;
+						if (composition === null) {
+							throw new Error('No composition is currently selected.');
+						}
+
+						const marker = {
+							from: from ?? getCurrentFrame(),
+							durationInFrames,
+							name: name || null,
+							children: children || null,
+							color,
+						};
+						if (marker.from >= composition.durationInFrames) {
+							throw new Error(
+								`from must be less than the composition duration of ${composition.durationInFrames} frames.`,
+							);
+						}
+
+						const result = await addMarkerRef.current({
+							...marker,
+							rulerPreviewId: null,
+						});
+						if (!result.success) {
+							throw new Error(result.reason);
+						}
+
+						return {
+							currentContent: currentContentRef.current,
+							marker: {
+								...marker,
+								color: color ?? Internals.DEFAULT_MARKER_COLOR,
+							},
+						};
+					},
+				},
+				{signal: controller.signal},
+			),
+			modelContext.registerTool(
+				{
+					name: 'remove_marker',
+					title: 'Remove Studio marker',
+					description:
+						'Delete the <Marker> element of a marker from the source using the same action as the Studio interface. Requires source editing to be available. A marker element that is rendered multiple times, for example in a loop, is removed with all of its instances. Success means the deletion was saved.',
+					inputSchema: {
+						type: 'object',
+						properties: {
+							markerId: {
+								type: 'string',
+								minLength: 1,
+								description: 'The marker ID returned by get_markers.',
+							},
+						},
+						required: ['markerId'],
+						additionalProperties: false,
+					},
+					annotations: {readOnlyHint: false},
+					execute: async ({markerId}) => {
+						if (typeof markerId !== 'string' || markerId.length === 0) {
+							throw new Error('markerId must be a non-empty string.');
+						}
+
+						if (currentCompositionRef.current === null) {
+							throw new Error('No composition is currently selected.');
+						}
+
+						if (
+							!timelineSelectionRef.current.canSelect ||
+							!isStudioInteractivityEnabled()
+						) {
+							throw new Error('Studio source editing is unavailable.');
+						}
+
+						const markers = getCurrentMarkers();
+						const target = markers.find(
+							({marker}) => marker.markerId === markerId,
+						);
+						if (!target) {
+							throw new Error(
+								`Marker ${markerId} not found in the current composition.`,
+							);
+						}
+
+						const {nodePathInfo} = target;
+						if (nodePathInfo === null) {
+							throw new Error(
+								`The source for marker ${markerId} is unavailable.`,
+							);
+						}
+
+						const key = getTimelineSelectionKey({type: 'marker', nodePathInfo});
+						return {
+							currentContent: currentContentRef.current,
+							removedMarkerIds: await removeMarkers(
+								markers.filter(
+									(candidate) =>
+										candidate.nodePathInfo !== null &&
+										getTimelineSelectionKey({
+											type: 'marker',
+											nodePathInfo: candidate.nodePathInfo,
+										}) === key,
+								),
+							),
+						};
+					},
+				},
+				{signal: controller.signal},
+			),
+			modelContext.registerTool(
+				{
+					name: 'clear_markers',
+					title: 'Clear Studio markers',
+					description:
+						'Delete every <Marker> element mounted in the current Remotion Studio composition from the source in one undoable edit. Requires source editing to be available. Success means the deletions were saved.',
+					inputSchema: {
+						type: 'object',
+						properties: {},
+						additionalProperties: false,
+					},
+					annotations: {readOnlyHint: false},
+					execute: async () => {
+						if (currentCompositionRef.current === null) {
+							throw new Error('No composition is currently selected.');
+						}
+
+						if (
+							!timelineSelectionRef.current.canSelect ||
+							!isStudioInteractivityEnabled()
+						) {
+							throw new Error('Studio source editing is unavailable.');
+						}
+
+						return {
+							currentContent: currentContentRef.current,
+							removedMarkerIds: await removeMarkers(getCurrentMarkers()),
+						};
 					},
 				},
 				{signal: controller.signal},
@@ -2426,27 +3394,36 @@ export const WebMcp: FC = () => {
 		};
 	}, [
 		addCaptionJob,
+		audioLevels,
+		setAudioLevelsVisible,
 		addVideoMattingJob,
+		cancelClientJob,
 		calculateTimeline,
 		compositionManagerRef,
+		getSplitters,
+		guidesListRef,
 		isPlaying,
 		propStatusesRef,
+		removeGuide,
 		renderQueueActions,
 		renderJobRetry,
+		revealBufferingHandle,
 		selectComposition,
 		sequencesRef,
 		setEditorShowGuides,
-		setGuidesList,
+		commitGuide,
 		setMediaVolume,
 		setPlaybackRate,
 		setPlayerMuted,
+		setSplitterPosition,
 		setTimelineZoom,
 		timelineSelectionRef,
+		updateGuidePosition,
 	]);
 
 	return (
 		<WebMcpSelectionSync
-			currentSelectionRef={currentSelectionRef}
+			getCurrentSelectionRef={getCurrentSelectionRef}
 			selectedSequenceRef={selectedSequenceRef}
 		/>
 	);

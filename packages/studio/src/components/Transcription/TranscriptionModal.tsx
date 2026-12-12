@@ -15,6 +15,7 @@ import React, {
 } from 'react';
 import {getBrowserStudioOperations} from '../../helpers/browser-studio-operations';
 import {BLUE_DISABLED, LIGHT_TEXT, WHITE} from '../../helpers/colors';
+import {getElementLibraryLabel} from '../../helpers/get-element-library-label';
 import {getFileManagerName} from '../../helpers/get-file-manager-name';
 import {BrowseElementsIcon} from '../../icons/browse-elements';
 import {Checkmark} from '../../icons/Checkmark';
@@ -24,7 +25,6 @@ import {ModelsIcon} from '../../icons/models';
 import {TranscriptionIcon} from '../../icons/transcription';
 import type {TranscriptionModalState} from '../../state/modals';
 import {SetSelectedModalContext} from '../../state/modals';
-import {SidebarContext} from '../../state/sidebar';
 import {Button} from '../Button';
 import {Checkbox} from '../Checkbox';
 import {ElementLibraryFrame} from '../ElementLibraryFrame';
@@ -40,8 +40,6 @@ import {DismissableModal} from '../NewComposition/DismissableModal';
 import {RemotionInput} from '../NewComposition/RemInput';
 import {ValidationMessage} from '../NewComposition/ValidationMessage';
 import {showNotification} from '../Notifications/NotificationCenter';
-import {optionsSidebarTabs} from '../options-sidebar-tabs';
-import {persistSelectedOptionsSidebarPanel} from '../OptionsPanel';
 import {InfoBubble} from '../RenderModal/InfoBubble';
 import {input, label, optionRow, rightRow} from '../RenderModal/layout';
 import {NumberSetting} from '../RenderModal/NumberSetting';
@@ -60,6 +58,7 @@ import {
 import {RenderModalHr} from '../RenderModal/RenderModalHr';
 import {openInFileExplorer} from '../RenderQueue/actions';
 import {RenderQueueContext} from '../RenderQueue/context';
+import {useOpenRenderQueue} from '../RenderQueue/use-open-render-queue';
 import {useSettings} from '../SettingsContext';
 import {VerticalTab} from '../Tabs/vertical';
 import {useModelCacheStatus} from '../use-model-cache-status';
@@ -749,7 +748,7 @@ export const TranscriptionModal: React.FC<TranscriptionModalState> = ({
 		type: 'item',
 		id: url,
 		value: url,
-		label: libraryName ?? new URL(url).host,
+		label: getElementLibraryLabel({url, displayName: libraryName}),
 		leftItem: url === libraryUrl ? <Checkmark /> : null,
 		keyHint: null,
 		subMenu: null,
@@ -796,7 +795,7 @@ export const TranscriptionModal: React.FC<TranscriptionModalState> = ({
 	);
 	const {addCaptionJob, captionJobs} = useContext(RenderQueueContext);
 	const {setSelectedModal} = useContext(SetSelectedModalContext);
-	const {setSidebarCollapsedState} = useContext(SidebarContext);
+	const openRenderQueue = useOpenRenderQueue();
 	const staticFiles = useStaticFiles();
 
 	useEffect(() => {
@@ -909,9 +908,7 @@ export const TranscriptionModal: React.FC<TranscriptionModalState> = ({
 			repetitionPenalty,
 			noRepeatNgramSize,
 		});
-		setSidebarCollapsedState({left: null, right: 'expanded'});
-		persistSelectedOptionsSidebarPanel('renders');
-		optionsSidebarTabs.current?.selectRendersPanel();
+		openRenderQueue();
 		setSelectedModal(null);
 	}, [
 		addCaptionJob,
@@ -932,7 +929,7 @@ export const TranscriptionModal: React.FC<TranscriptionModalState> = ({
 		selectedModel,
 		selectedTask,
 		setSelectedModal,
-		setSidebarCollapsedState,
+		openRenderQueue,
 		strideLengthInSeconds,
 		temperature,
 		topK,
@@ -965,6 +962,7 @@ export const TranscriptionModal: React.FC<TranscriptionModalState> = ({
 				<div style={transcriptionLayout}>
 					<div style={leftSidebar}>
 						<VerticalTab
+							draggable={false}
 							autoFocus
 							style={horizontalTab}
 							selected={tab === 'transcribe'}
@@ -979,6 +977,7 @@ export const TranscriptionModal: React.FC<TranscriptionModalState> = ({
 						</VerticalTab>
 						{target === null ? null : (
 							<VerticalTab
+								draggable={false}
 								style={horizontalTab}
 								selected={tab === 'styles'}
 								onClick={() => setTab('styles')}
@@ -992,6 +991,7 @@ export const TranscriptionModal: React.FC<TranscriptionModalState> = ({
 							</VerticalTab>
 						)}
 						<VerticalTab
+							draggable={false}
 							style={horizontalTab}
 							selected={tab === 'models'}
 							onClick={() => setTab('models')}
@@ -1004,6 +1004,7 @@ export const TranscriptionModal: React.FC<TranscriptionModalState> = ({
 							Models
 						</VerticalTab>
 						<VerticalTab
+							draggable={false}
 							style={horizontalTab}
 							selected={tab === 'advanced'}
 							onClick={() => setTab('advanced')}
@@ -1168,6 +1169,7 @@ export const TranscriptionModal: React.FC<TranscriptionModalState> = ({
 								url={libraryUrl}
 								context="captions"
 								captionStyleSelection={captionStyleSelection}
+								onUrlChange={null}
 							/>
 						</div>
 					) : null}

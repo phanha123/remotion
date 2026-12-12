@@ -4,7 +4,7 @@
 	},
 	"name": "@remotion/example",
 	"private": true,
-	"version": "4.0.542",
+	"version": "4.0.549",
 	"license": "SEE LICENSE IN LICENSE.md",
 	"author": "Jonny Burger",
 	"main": "dist/index.js",
@@ -39,7 +39,6 @@
 		"@react-three/drei": "10.0.7",
 		"@react-three/fiber": "catalog:",
 		"@remotion/animated-emoji": "workspace:*",
-		"@remotion/animation-utils": "workspace:*",
 		"@remotion/babel-loader": "workspace:*",
 		"@remotion/bundler": "workspace:*",
 		"@remotion/effects": "workspace:*",
@@ -62,6 +61,7 @@
 		"@remotion/rough-notation": "workspace:*",
 		"@remotion/starburst": "workspace:*",
 		"@remotion/lottie": "workspace:*",
+		"@remotion/luts": "workspace:*",
 		"@remotion/media": "workspace:*",
 		"@remotion/media-utils": "workspace:*",
 		"@remotion/motion-blur": "workspace:*",
@@ -116,7 +116,7 @@
 	},
 	"devDependencies": {
 		"typescript": "5.9.3",
-		"@playwright/test": "1.60.0",
+		"@playwright/test": "1.65.1",
 		"sharp": "catalog:",
 		"@types/dom-webcodecs": "catalog:",
 		"eslint": "catalog:"

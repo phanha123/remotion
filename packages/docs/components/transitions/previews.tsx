@@ -21,107 +21,55 @@ import type {SlideDirection} from '@remotion/transitions/slide';
 import {slide} from '@remotion/transitions/slide';
 import type {WipeDirection} from '@remotion/transitions/wipe';
 import {wipe} from '@remotion/transitions/wipe';
-import React, {useEffect, useRef} from 'react';
+import React, {useEffect, useMemo, useRef} from 'react';
 import type {SpringConfig} from 'remotion';
-import {
-	AbsoluteFill,
-	Img,
-	measureSpring,
-	spring,
-	useVideoConfig,
-} from 'remotion';
+import {measureSpring, spring, useVideoConfig} from 'remotion';
 import {
 	presentationCompositionHeight,
 	presentationCompositionWidth,
 } from '../TableOfContents/transitions/presentations';
 import {customPresentation} from './custom-transition';
+import {BuildingScene, LandscapeScene} from './TransitionScenes';
 
-const sceneStyle: React.CSSProperties = {
-	justifyContent: 'center',
-	alignItems: 'center',
-	fontFamily: 'sans-serif',
-	fontWeight: 900,
-	color: 'white',
-	fontSize: 100,
-};
+const defaultFirstSceneDurationInFrames = 60;
 
-const backgroundImageStyle: React.CSSProperties = {
-	position: 'absolute',
-	inset: 0,
-	width: '100%',
-	height: '100%',
-	objectFit: 'cover',
-};
-
-const letterStyle: React.CSSProperties = {
-	position: 'relative',
-	textShadow: '0 4px 30px rgba(0, 0, 0, 0.55)',
-};
-
-const SceneA: React.FC<{readonly small: boolean}> = ({small}) => {
-	return (
-		<AbsoluteFill style={sceneStyle}>
-			<Img
-				src={`https://remotion.media/transition-bg-blue${small ? '-small' : ''}.jpg`}
-				style={backgroundImageStyle}
-				alt=""
-			/>
-			<div style={letterStyle}>A</div>
-		</AbsoluteFill>
-	);
-};
-
-const SceneB: React.FC<{readonly small: boolean}> = ({small}) => {
-	return (
-		<AbsoluteFill style={sceneStyle}>
-			<Img
-				src={`https://remotion.media/transition-bg-pink${small ? '-small' : ''}.jpg`}
-				style={backgroundImageStyle}
-				alt=""
-			/>
-			<div style={letterStyle}>B</div>
-		</AbsoluteFill>
-	);
-};
+const defaultTransitionTiming = (durationRestThreshold: number) =>
+	springTiming({
+		config: {
+			damping: 200,
+		},
+		durationInFrames: 60,
+		durationRestThreshold,
+	});
 
 export const SampleTransition: React.FC<{
 	readonly effect: TransitionPresentation<Record<string, unknown>>;
 	readonly durationRestThreshold: number;
 	readonly transition?: TransitionTiming;
-	readonly small?: boolean;
 	readonly firstSceneDurationInFrames: number | null;
 	readonly secondSceneDurationInFrames: number | null;
 }> = ({
 	durationRestThreshold,
 	effect,
 	transition,
-	small = false,
 	firstSceneDurationInFrames,
 	secondSceneDurationInFrames,
 }) => {
-	const firstSceneDuration = firstSceneDurationInFrames ?? 60;
+	const firstSceneDuration =
+		firstSceneDurationInFrames ?? defaultFirstSceneDurationInFrames;
 	const secondSceneDuration = secondSceneDurationInFrames ?? 90;
 
 	return (
 		<TransitionSeries>
 			<TransitionSeries.Sequence durationInFrames={firstSceneDuration}>
-				<SceneA small={small} />
+				<BuildingScene />
 			</TransitionSeries.Sequence>
 			<TransitionSeries.Transition
 				presentation={effect}
-				timing={
-					transition ??
-					springTiming({
-						config: {
-							damping: 200,
-						},
-						durationInFrames: 60,
-						durationRestThreshold,
-					})
-				}
+				timing={transition ?? defaultTransitionTiming(durationRestThreshold)}
 			/>
 			<TransitionSeries.Sequence durationInFrames={secondSceneDuration}>
-				<SceneB small={small} />
+				<LandscapeScene />
 			</TransitionSeries.Sequence>
 		</TransitionSeries>
 	);
@@ -304,14 +252,40 @@ export const PresentationPreview: React.FC<{
 	readonly transition: TransitionTiming | null;
 	readonly firstSceneDurationInFrames: number | null;
 	readonly secondSceneDurationInFrames: number | null;
+	readonly stillProgress: number | null;
 }> = ({
 	effect,
 	durationRestThreshold,
 	transition,
 	firstSceneDurationInFrames,
 	secondSceneDurationInFrames,
+	stillProgress,
 }) => {
 	const ref = useRef<PlayerRef>(null);
+	const fps = 30;
+
+	const timing = useMemo(
+		() => transition ?? defaultTransitionTiming(durationRestThreshold),
+		[transition, durationRestThreshold],
+	);
+
+	const stillFrame = useMemo(() => {
+		const transitionDuration = timing.getDurationInFrames({fps});
+		let framesIntoTransition = 0;
+		while (
+			framesIntoTransition < transitionDuration &&
+			timing.getProgress({frame: framesIntoTransition, fps}) <
+				(stillProgress ?? 0.5)
+		) {
+			framesIntoTransition++;
+		}
+
+		return (
+			(firstSceneDurationInFrames ?? defaultFirstSceneDurationInFrames) -
+			transitionDuration +
+			framesIntoTransition
+		);
+	}, [timing, firstSceneDurationInFrames, stillProgress]);
 
 	useEffect(() => {
 		const {current} = ref;
@@ -319,19 +293,25 @@ export const PresentationPreview: React.FC<{
 			return;
 		}
 
-		const callback = () => {
-			current?.seekTo(0);
-			current?.play();
+		const onPointerEnter = () => {
+			current.seekTo(0);
+			current.play();
 		};
 
-		current?.getContainerNode()?.addEventListener('pointerenter', callback);
+		const onPointerLeave = () => {
+			current.pause();
+			current.seekTo(stillFrame);
+		};
+
+		const container = current.getContainerNode();
+		container?.addEventListener('pointerenter', onPointerEnter);
+		container?.addEventListener('pointerleave', onPointerLeave);
 
 		return () => {
-			current
-				?.getContainerNode()
-				?.removeEventListener('pointerenter', callback);
+			container?.removeEventListener('pointerenter', onPointerEnter);
+			container?.removeEventListener('pointerleave', onPointerLeave);
 		};
-	}, []);
+	}, [stillFrame]);
 
 	return (
 		<Player
@@ -341,7 +321,8 @@ export const PresentationPreview: React.FC<{
 			compositionHeight={presentationCompositionHeight}
 			compositionWidth={presentationCompositionWidth}
 			durationInFrames={60}
-			fps={30}
+			fps={fps}
+			initialFrame={stillFrame}
 			initiallyMuted
 			numberOfSharedAudioTags={0}
 			style={{
@@ -353,8 +334,7 @@ export const PresentationPreview: React.FC<{
 				durationRestThreshold,
 				firstSceneDurationInFrames,
 				secondSceneDurationInFrames,
-				small: true,
-				transition,
+				transition: timing,
 			}}
 		/>
 	);
