@@ -35,11 +35,13 @@ export const installPackageDependencies = async ({
 	logLevel,
 	remotionRoot,
 	dependencies,
+	packageManager,
 	invalidateBundle,
 }: {
 	readonly logLevel: LogLevel;
 	readonly remotionRoot: string;
 	readonly dependencies: readonly PackageInstallSpec[];
+	readonly packageManager: string | null;
 	readonly invalidateBundle: (() => Promise<void>) | null;
 }): Promise<void> => {
 	for (const dependency of dependencies) {
@@ -67,7 +69,7 @@ export const installPackageDependencies = async ({
 
 	const manager = getPackageManager({
 		remotionRoot,
-		packageManager: undefined,
+		packageManager: packageManager ?? undefined,
 		dirUp: 0,
 		logLevel,
 	});
@@ -77,7 +79,10 @@ export const installPackageDependencies = async ({
 		);
 	}
 
-	const additionalArgs = ['--ignore-scripts'];
+	// vlt skips lifecycle scripts by default, but has no --ignore-scripts flag.
+	const additionalArgs = [
+		manager.manager === 'vlt' ? '--allow-scripts=:not(*)' : '--ignore-scripts',
+	];
 	if (manager.manager === 'yarn') {
 		const version = execFileSync('yarn', ['--version'], {
 			...getPackageManagerSpawnOptions(),
@@ -178,6 +183,7 @@ export const handleInstallPackage = async ({
 		logLevel,
 		remotionRoot,
 		dependencies,
+		packageManager: null,
 		invalidateBundle,
 	});
 	return {};

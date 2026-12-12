@@ -10,8 +10,8 @@ import {CameraMotionBlurExample} from '../../components/CameraMotionBlurExample/
 # &lt;CameraMotionBlur&gt;<AvailableFrom v="3.2.39" />
 
 ```twoslash include example
-const RainbowSquare: React.FC = () => <div></div>
-// - RainbowSquare
+const BuildingPhoto: React.FC = () => <div></div>
+// - BuildingPhoto
 ```
 
 The `<CameraMotionBlur>` produces natural looking motion blur similar to what would be produced by
@@ -65,7 +65,7 @@ The final image is an average of the samples. Default: `10`. For a value of `10`
 frames with different time offsets and combine them into a final image.
 
 :::caution
-A high number will produce a higher quality blur at the cost of image quality. See example below.
+A high number will produce a higher quality blur at the cost of rendering time. See example below.
 
 Recommended values: 5-10.
 :::
@@ -73,7 +73,7 @@ Recommended values: 5-10.
 ## Example usage
 
 ```tsx twoslash
-// @include: example-RainbowSquare
+// @include: example-BuildingPhoto
 // ---cut---
 import {CameraMotionBlur} from '@remotion/motion-blur';
 import {AbsoluteFill} from 'remotion';
@@ -88,12 +88,17 @@ export const MyComposition = () => {
           alignItems: 'center',
         }}
       >
-        <RainbowSquare />
+        <BuildingPhoto />
       </AbsoluteFill>
     </CameraMotionBlur>
   );
 };
 ```
+
+## Frame reuse<AvailableFrom v="4.0.545" />
+
+When using [`<Video>`](/docs/media/video), [`<Gif>`](/docs/gif/gif), or [`<AnimatedImage>`](/docs/animatedimage), all motion blur samples share the current media frame, including any applied effects.
+This avoids a separate decoder and effects pass for each sample. Transforms and other animations still use each sample's time.
 
 ## Demo
 
@@ -103,7 +108,7 @@ export const MyComposition = () => {
 
 <CompatibilityTable chrome firefox safari nodejs="" bun="" serverlessFunctions="" clientSideRendering serverSideRendering player studio hideServers />
 
-Client-side rendering is supported from <AvailableFrom v="4.0.540" inline />.
+Client-side rendering is supported from v4.0.540.
 
 ## See also
 

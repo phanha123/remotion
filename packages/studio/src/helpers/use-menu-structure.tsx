@@ -4,6 +4,7 @@ import type {ResolvedStackLocation, _InternalTypes} from 'remotion';
 import {Internals} from 'remotion';
 import {NoReactInternals} from 'remotion/no-react';
 import {restartStudio} from '../api/restart-studio';
+import {addMarkerHandle} from '../components/AddMarkerShortcut';
 import {askAiModalRef} from '../components/AskAiModal';
 import {callApi} from '../components/call-api';
 import {getCompositionMenuItems} from '../components/composition-menu-items';
@@ -21,6 +22,7 @@ import {getSidebarMenuItems} from '../components/sidebar-menu-items';
 import {getPreviewSizeLabel, getUniqueSizes} from '../components/SizeSelector';
 import {useResolvedStack} from '../components/Timeline/use-resolved-stack';
 import {inOutHandles} from '../components/TimelineInOutToggle';
+import {useAudioLevelsMenuItem} from '../components/use-audio-levels-menu-item';
 import {useOpenInMenuApps} from '../components/use-open-in-menu-apps';
 import {Checkmark} from '../icons/Checkmark';
 import {drawRef} from '../state/canvas-ref';
@@ -43,11 +45,15 @@ import {CURRENT_COLOR} from './colors';
 import {getFileManagerName} from './get-file-manager-name';
 import {getGitMenuItem} from './get-git-menu-item';
 import {getNativeFilePickerPosition} from './get-native-file-picker-position';
+import {isStudioInteractivityEnabled} from './interactivity-enabled';
 import {useMobileLayout} from './mobile-layout';
 import {openInEditor, preloadCompositionComponentInfo} from './open-in-editor';
 import {pickColor} from './pick-color';
 import {canEditStudioConfig} from './settings-tab-availability';
-import {getStudioAskAIEnabled} from './studio-runtime-config';
+import {
+	getStudioAskAIEnabled,
+	getStudioExperimentalNewLayout,
+} from './studio-runtime-config';
 import {areKeyboardShortcutsDisabled} from './use-keybinding';
 import {useKeyboardShortcutLabel} from './use-keyboard-shortcut-label';
 
@@ -413,15 +419,18 @@ const useMenuStructureBase = ({
 	currentComposition,
 	resolvedCompositionLocation,
 	buildCompositionMenu,
+	placement,
 }: {
 	closeMenu: () => void;
 	readOnlyStudio: boolean;
 	currentComposition: _InternalTypes['AnyComposition'] | null;
 	resolvedCompositionLocation: ResolvedStackLocation | null;
 	buildCompositionMenu: boolean;
+	placement: 'toolbar' | 'quick-switcher';
 }) => {
 	const {setSelectedModal} = useContext(SetSelectedModalContext);
 	const {checkerboard, setCheckerboard} = useContext(CheckerboardContext);
+	const audioLevelsMenuItem = useAudioLevelsMenuItem(closeMenu);
 	const {editorZoomGestures, setEditorZoomGestures} = useContext(
 		EditorZoomGesturesContext,
 	);
@@ -448,6 +457,7 @@ const useMenuStructureBase = ({
 	const setInPointShortcut = useKeyboardShortcutLabel('setInPoint');
 	const setOutPointShortcut = useKeyboardShortcutLabel('setOutPoint');
 	const clearInOutPointsShortcut = useKeyboardShortcutLabel('clearInOutPoints');
+	const addMarkerShortcut = useKeyboardShortcutLabel('addMarker');
 	const goToFrameShortcut = useKeyboardShortcutLabel('goToFrame');
 	const renderShortcut = useKeyboardShortcutLabel('render');
 	const askAIShortcut = useKeyboardShortcutLabel('askAI');
@@ -478,6 +488,9 @@ const useMenuStructureBase = ({
 	);
 
 	const mobileLayout = useMobileLayout();
+	const compactMenu = getStudioExperimentalNewLayout()
+		? placement === 'toolbar'
+		: mobileLayout;
 	const structure = useMemo((): Structure => {
 		let struct: Structure = [
 			{
@@ -539,7 +552,6 @@ const useMenuStructureBase = ({
 							closeMenu();
 							setSelectedModal({
 								type: 'settings',
-								initialStudioPane: null,
 								initialTab: studioConfigEditable ? 'studio' : 'shortcuts',
 								initialPublicLicenseKey:
 									window.remotion_renderDefaults?.publicLicenseKey ?? null,
@@ -796,6 +808,7 @@ const useMenuStructureBase = ({
 							? 'Disable Checkerboard Transparency'
 							: 'Enable Checkerboard Transparency',
 					},
+					audioLevelsMenuItem,
 					{
 						id: 'timeline-divider-3',
 						type: 'divider' as const,
@@ -874,6 +887,24 @@ const useMenuStructureBase = ({
 						value: 'clear-marks',
 						quickSwitcherLabel: 'Timeline: Clear In and Out Mark',
 					},
+					isStudioInteractivityEnabled() || browserStudioOperations !== null
+						? {
+								id: 'add-marker',
+								keyHint: keyboardShortcutsDisabled
+									? null
+									: addMarkerShortcut || null,
+								label: 'Add Marker',
+								leftItem: null,
+								onClick: () => {
+									closeMenu();
+									addMarkerHandle.current?.addMarkerAtPlayhead();
+								},
+								subMenu: null,
+								type: 'item' as const,
+								value: 'add-marker',
+								quickSwitcherLabel: 'Timeline: Add Marker',
+							}
+						: null,
 					{
 						id: 'goto-time',
 						keyHint: keyboardShortcutsDisabled
@@ -995,7 +1026,6 @@ const useMenuStructureBase = ({
 									closeMenu();
 									setSelectedModal({
 										type: 'settings',
-										initialStudioPane: null,
 										initialTab: 'packages',
 										initialPublicLicenseKey:
 											window.remotion_renderDefaults?.publicLicenseKey ?? null,
@@ -1027,7 +1057,6 @@ const useMenuStructureBase = ({
 
 							setSelectedModal({
 								type: 'settings',
-								initialStudioPane: null,
 								initialTab: 'shortcuts',
 								initialPublicLicenseKey:
 									window.remotion_renderDefaults?.publicLicenseKey ?? null,
@@ -1164,7 +1193,7 @@ const useMenuStructureBase = ({
 				],
 			},
 		].filter(Internals.truthy);
-		if (mobileLayout) {
+		if (compactMenu) {
 			struct = [
 				{
 					...struct[0],
@@ -1209,9 +1238,10 @@ const useMenuStructureBase = ({
 		sidebarCollapsedStateLeft,
 		sidebarCollapsedStateRight,
 		checkerboard,
+		audioLevelsMenuItem,
 		isFullscreenSupported,
 		remotion_packageManager,
-		mobileLayout,
+		compactMenu,
 		newCompositionShortcut,
 		defaultEditorId,
 		defaultEditorName,
@@ -1223,6 +1253,7 @@ const useMenuStructureBase = ({
 		checkerboardShortcut,
 		pixelGridShortcut,
 		clearInOutPointsShortcut,
+		addMarkerShortcut,
 		goToFrameShortcut,
 		quickSwitcherShortcut,
 		renderShortcut,
@@ -1251,6 +1282,7 @@ const useMenuStructureBase = ({
 export const useMenuStructure = (
 	closeMenu: () => void,
 	readOnlyStudio: boolean,
+	placement: 'toolbar' | 'quick-switcher',
 ) => {
 	const {currentComposition, resolvedCompositionLocation} =
 		useCurrentCompositionMenuData();
@@ -1260,6 +1292,7 @@ export const useMenuStructure = (
 		currentComposition,
 		resolvedCompositionLocation,
 		buildCompositionMenu: true,
+		placement,
 	});
 };
 
@@ -1273,6 +1306,7 @@ export const useToolbarMenuStructure = (
 		currentComposition: null,
 		resolvedCompositionLocation: null,
 		buildCompositionMenu: false,
+		placement: 'toolbar',
 	});
 
 const getItemLabel = (item: SelectionItem) => {

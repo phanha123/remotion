@@ -38,6 +38,7 @@ import {
 import {copyText} from '../../helpers/copy-text';
 import {makeReadOnlyStudioRenderCommand} from '../../helpers/make-render-command';
 import {useRenderModalSections} from '../../helpers/render-modal-sections';
+import {getStudioExperimentalNewLayout} from '../../helpers/studio-runtime-config';
 import {useKeybinding} from '../../helpers/use-keybinding';
 import {AudioIcon} from '../../icons/audio';
 import {Checkmark} from '../../icons/Checkmark';
@@ -50,21 +51,20 @@ import {InputPropsIcon} from '../../icons/input-props';
 import {FilmIcon} from '../../icons/video';
 import type {ServerRenderRetrySettings} from '../../state/modals';
 import {SetSelectedModalContext} from '../../state/modals';
-import {SidebarContext} from '../../state/sidebar';
 import {Button} from '../Button';
 import {callApi} from '../call-api';
 import {VERTICAL_SCROLLBAR_CLASSNAME} from '../Menu/is-menu-item';
 import {ModalHeader} from '../ModalHeader';
 import type {ComboboxValue} from '../NewComposition/ComboBox';
 import {DismissableModal} from '../NewComposition/DismissableModal';
+import {ValidationMessage} from '../NewComposition/ValidationMessage';
 import {showNotification} from '../Notifications/NotificationCenter';
-import {optionsSidebarTabs} from '../options-sidebar-tabs';
-import {persistSelectedOptionsSidebarPanel} from '../OptionsPanel';
 import {
 	addSequenceRenderJob,
 	addStillRenderJob,
 	addVideoRenderJob,
 } from '../RenderQueue/actions';
+import {useOpenRenderQueue} from '../RenderQueue/use-open-render-queue';
 import type {SegmentedControlItem} from '../SegmentedControl';
 import {SegmentedControl} from '../SegmentedControl';
 import {VerticalTab} from '../Tabs/vertical';
@@ -98,56 +98,11 @@ import {
 	ResolvedCompositionContext,
 } from './ResolveCompositionBeforeModal';
 import type {UpdaterFunction} from './SchemaEditor/ZodSwitch';
+import {
+	initialServerRenderSubmitState,
+	serverRenderSubmitReducer,
+} from './server-render-submit-state';
 import {useRenderFrameInput} from './use-render-frame-input';
-
-type State =
-	| {
-			type: 'idle';
-	  }
-	| {
-			type: 'success';
-	  }
-	| {
-			type: 'load';
-	  }
-	| {
-			type: 'error';
-	  };
-
-const initialState: State = {type: 'idle'};
-
-type Action =
-	| {
-			type: 'start';
-	  }
-	| {
-			type: 'succeed';
-	  }
-	| {
-			type: 'fail';
-	  };
-
-const reducer = (state: State, action: Action): State => {
-	if (action.type === 'start') {
-		return {
-			type: 'load',
-		};
-	}
-
-	if (action.type === 'fail') {
-		return {
-			type: 'error',
-		};
-	}
-
-	if (action.type === 'succeed') {
-		return {
-			type: 'success',
-		};
-	}
-
-	return state;
-};
 
 type RenderModalProps = {
 	readonly retrySettings: ServerRenderRetrySettings | null;
@@ -314,7 +269,10 @@ const RenderModal: React.FC<
 		};
 	});
 
-	const [state, dispatch] = useReducer(reducer, initialState);
+	const [state, dispatch] = useReducer(
+		serverRenderSubmitReducer,
+		initialServerRenderSubmitState,
+	);
 	const [stillImageFormat, setStillImageFormat] = useState<StillImageFormat>(
 		() => initialStillImageFormat,
 	);
@@ -415,6 +373,7 @@ const RenderModal: React.FC<
 
 	const chromiumOptions: RequiredChromiumOptions = useMemo(() => {
 		return {
+			...(retrySettings?.chromiumOptions ?? renderDefaults.chromiumOptions),
 			headless,
 			disableWebSecurity,
 			ignoreCertificateErrors,
@@ -425,6 +384,8 @@ const RenderModal: React.FC<
 			darkMode,
 		};
 	}, [
+		renderDefaults.chromiumOptions,
+		retrySettings,
 		headless,
 		disableWebSecurity,
 		ignoreCertificateErrors,
@@ -648,10 +609,11 @@ const RenderModal: React.FC<
 		return null;
 	}, [customTargetVideoBitrate, qualityControlType]);
 
-	const {crf, maxCrf, minCrf, setCrf} = useCrfState(
+	const {crf, maxCrf, minCrf, setCrf} = useCrfState({
 		codec,
-		retrySettings?.crf ?? null,
-	);
+		defaultCrf: retrySettings === null ? renderDefaults.crf : null,
+		retryCrf: retrySettings?.crf ?? null,
+	});
 
 	const dispatchIfMounted: typeof dispatch = useCallback((payload) => {
 		if (isMounted.current === false) return;
@@ -824,13 +786,32 @@ const RenderModal: React.FC<
 		[setDefaultOutName],
 	);
 
-	const {setSidebarCollapsedState} = useContext(SidebarContext);
+	const openRenderQueue = useOpenRenderQueue();
+	const onSubmit = useCallback(() => {
+		if (!getStudioExperimentalNewLayout()) {
+			openRenderQueue();
+		}
+
+		dispatchIfMounted({type: 'submit'});
+	}, [dispatchIfMounted, openRenderQueue]);
+
+	const onJobAdded = useCallback(() => {
+		if (getStudioExperimentalNewLayout()) {
+			openRenderQueue();
+		}
+
+		setSelectedModal(null);
+	}, [openRenderQueue, setSelectedModal]);
+
+	const onJobRejected = useCallback(
+		(err: Error) => {
+			dispatchIfMounted({type: 'reject', message: err.message});
+		},
+		[dispatchIfMounted],
+	);
 
 	const onClickStill = useCallback(() => {
-		setSidebarCollapsedState({left: null, right: 'expanded'});
-		persistSelectedOptionsSidebarPanel('renders');
-		optionsSidebarTabs.current?.selectRendersPanel();
-		dispatchIfMounted({type: 'start'});
+		onSubmit();
 		addStillRenderJob({
 			compositionId: resolvedComposition.id,
 			outName,
@@ -851,18 +832,13 @@ const RenderModal: React.FC<
 			offthreadVideoThreads,
 			mediaCacheSizeInBytes,
 			preferredEffectBackend,
-			licenseKey: renderDefaults.publicLicenseKey,
 		})
-			.then(() => {
-				dispatchIfMounted({type: 'succeed'});
-				setSelectedModal(null);
-			})
-			.catch(() => {
-				dispatchIfMounted({type: 'fail'});
-			});
+			.then(onJobAdded)
+			.catch(onJobRejected);
 	}, [
-		setSidebarCollapsedState,
-		dispatchIfMounted,
+		onSubmit,
+		onJobAdded,
+		onJobRejected,
 		resolvedComposition.id,
 		outName,
 		stillImageFormat,
@@ -877,13 +853,11 @@ const RenderModal: React.FC<
 		offthreadVideoCacheSizeInBytes,
 		multiProcessOnLinux,
 		beepOnFinish,
-		setSelectedModal,
 		metadata,
 		chromeMode,
 		offthreadVideoThreads,
 		mediaCacheSizeInBytes,
 		preferredEffectBackend,
-		renderDefaults.publicLicenseKey,
 	]);
 
 	const [everyNthFrameSetting, setEveryNthFrameSetting] = useState(
@@ -936,10 +910,7 @@ const RenderModal: React.FC<
 	}, [availablePixelFormats, userPreferredPixelFormat]);
 
 	const onClickVideo = useCallback(() => {
-		setSidebarCollapsedState({left: null, right: 'expanded'});
-		persistSelectedOptionsSidebarPanel('renders');
-		optionsSidebarTabs.current?.selectRendersPanel();
-		dispatchIfMounted({type: 'start'});
+		onSubmit();
 		addVideoRenderJob({
 			compositionId: resolvedComposition.id,
 			outName,
@@ -992,16 +963,12 @@ const RenderModal: React.FC<
 			licenseKey: renderDefaults.publicLicenseKey,
 			prerenderTarget: null,
 		})
-			.then(() => {
-				dispatchIfMounted({type: 'succeed'});
-				setSelectedModal(null);
-			})
-			.catch(() => {
-				dispatchIfMounted({type: 'fail'});
-			});
+			.then(onJobAdded)
+			.catch(onJobRejected);
 	}, [
-		setSidebarCollapsedState,
-		dispatchIfMounted,
+		onSubmit,
+		onJobAdded,
+		onJobRejected,
 		resolvedComposition.id,
 		outName,
 		videoImageFormat,
@@ -1039,7 +1006,6 @@ const RenderModal: React.FC<
 		forSeamlessAacConcatenation,
 		gopSize,
 		effectiveSeparateAudioTo,
-		setSelectedModal,
 		metadata,
 		hardwareAcceleration,
 		chromeMode,
@@ -1051,10 +1017,7 @@ const RenderModal: React.FC<
 	]);
 
 	const onClickSequence = useCallback(() => {
-		setSidebarCollapsedState({left: null, right: 'expanded'});
-		persistSelectedOptionsSidebarPanel('renders');
-		optionsSidebarTabs.current?.selectRendersPanel();
-		dispatchIfMounted({type: 'start'});
+		onSubmit();
 		addSequenceRenderJob({
 			compositionId: resolvedComposition.id,
 			outName,
@@ -1081,16 +1044,12 @@ const RenderModal: React.FC<
 			preferredEffectBackend,
 			licenseKey: renderDefaults.publicLicenseKey,
 		})
-			.then(() => {
-				dispatchIfMounted({type: 'succeed'});
-				setSelectedModal(null);
-			})
-			.catch(() => {
-				dispatchIfMounted({type: 'fail'});
-			});
+			.then(onJobAdded)
+			.catch(onJobRejected);
 	}, [
-		setSidebarCollapsedState,
-		dispatchIfMounted,
+		onSubmit,
+		onJobAdded,
+		onJobRejected,
 		resolvedComposition.id,
 		outName,
 		sequenceImageFormat,
@@ -1109,7 +1068,6 @@ const RenderModal: React.FC<
 		multiProcessOnLinux,
 		beepOnFinish,
 		repro,
-		setSelectedModal,
 		metadata,
 		chromeMode,
 		offthreadVideoThreads,
@@ -1359,6 +1317,7 @@ const RenderModal: React.FC<
 			headless,
 			disableWebSecurity,
 			ignoreCertificateErrors,
+			chromiumOptions,
 			gl: openGlOption === 'default' ? null : openGlOption,
 			userAgent,
 			multiProcessOnLinux,
@@ -1375,6 +1334,7 @@ const RenderModal: React.FC<
 			inputProps,
 		});
 	}, [
+		chromiumOptions,
 		audioBitrate,
 		audioCodec,
 		beepOnFinish,
@@ -1435,7 +1395,8 @@ const RenderModal: React.FC<
 	const [commandCopiedAt, setCommandCopiedAt] = useState<number | null>(null);
 	const renderDisabled =
 		separateAudioValidationMessage !== null ||
-		(!readOnlyStudio && (!outnameValidation.valid || state.type === 'load'));
+		(!readOnlyStudio &&
+			(!outnameValidation.valid || state.type === 'submitting'));
 
 	const trigger = useCallback(() => {
 		if (renderDisabled) {
@@ -1546,16 +1507,26 @@ const RenderModal: React.FC<
 						? commandCopiedAt
 							? 'Copied command!'
 							: 'Copy command'
-						: state.type === 'idle'
-							? `Render ${renderMode}`
-							: 'Rendering...'}
+						: state.type === 'submitting'
+							? 'Adding to queue...'
+							: `Render ${renderMode}`}
 					<ShortcutHint keyToPress="↵" cmdOrCtrl />
 				</Button>
 			</div>
+			{!readOnlyStudio && state.type === 'failed' ? (
+				<div style={{padding: '8px 16px'}}>
+					<ValidationMessage
+						type="error"
+						message={state.message}
+						align="flex-start"
+					/>
+				</div>
+			) : null}
 			<div style={horizontalLayout}>
 				<div style={leftSidebar}>
 					{shownTabs.includes('general') ? (
 						<VerticalTab
+							draggable={false}
 							style={horizontalTab}
 							selected={tab === 'general'}
 							onClick={() => setTab('general')}
@@ -1570,6 +1541,7 @@ const RenderModal: React.FC<
 					) : null}
 					{shownTabs.includes('data') ? (
 						<VerticalTab
+							draggable={false}
 							style={horizontalTab}
 							selected={tab === 'data'}
 							onClick={() => setTab('data')}
@@ -1584,6 +1556,7 @@ const RenderModal: React.FC<
 					) : null}
 					{shownTabs.includes('picture') ? (
 						<VerticalTab
+							draggable={false}
 							style={horizontalTab}
 							selected={tab === 'picture'}
 							onClick={() => setTab('picture')}
@@ -1598,6 +1571,7 @@ const RenderModal: React.FC<
 					) : null}
 					{shownTabs.includes('audio') ? (
 						<VerticalTab
+							draggable={false}
 							style={horizontalTab}
 							selected={tab === 'audio'}
 							onClick={() => setTab('audio')}
@@ -1612,6 +1586,7 @@ const RenderModal: React.FC<
 					) : null}
 					{shownTabs.includes('gif') ? (
 						<VerticalTab
+							draggable={false}
 							style={horizontalTab}
 							selected={tab === 'gif'}
 							onClick={() => setTab('gif')}
@@ -1626,6 +1601,7 @@ const RenderModal: React.FC<
 					) : null}
 					{shownTabs.includes('encoding') ? (
 						<VerticalTab
+							draggable={false}
 							style={horizontalTab}
 							selected={tab === 'encoding'}
 							onClick={() => setTab('encoding')}
@@ -1640,6 +1616,7 @@ const RenderModal: React.FC<
 					) : null}
 					{shownTabs.includes('environment') ? (
 						<VerticalTab
+							draggable={false}
 							style={horizontalTab}
 							selected={tab === 'environment'}
 							onClick={() => setTab('environment')}
@@ -1654,6 +1631,7 @@ const RenderModal: React.FC<
 					) : null}
 					{shownTabs.includes('advanced') ? (
 						<VerticalTab
+							draggable={false}
 							style={horizontalTab}
 							selected={tab === 'advanced'}
 							onClick={() => setTab('advanced')}

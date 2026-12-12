@@ -45,6 +45,7 @@ import {
 	isSmartCollapsibleInspectorGroup,
 } from './InspectorPanel/inspector-section-collapse';
 import {LevelsEditor} from './InspectorPanel/LevelsEditor';
+import {sectionHeaderActionIcon} from './InspectorPanel/styles';
 import {INSPECTOR_PANEL_HORIZONTAL_PADDING} from './InspectorPanelLayout';
 import {VERTICAL_SCROLLBAR_CLASSNAME} from './Menu/is-menu-item';
 import {
@@ -65,9 +66,11 @@ import {
 	AssetSelectionContext,
 	type InspectorSourceAction,
 } from './Timeline/TimelineAssetField';
+import {EffectReorderTargetsProvider} from './Timeline/TimelineEffectItem';
 import {TimelineExpandedRow} from './Timeline/TimelineExpandedRow';
 import {
 	INSPECTOR_TIMELINE_ROW_LAYOUT,
+	MARKER_INSPECTOR_ROW_LAYOUT,
 	TimelineRowLayoutContext,
 } from './Timeline/TimelineRowLayoutContext';
 import {
@@ -81,6 +84,7 @@ import {
 import {propStatusHas3DTransformValue} from './Timeline/transform-3d-mode';
 import {Transform3DModeContext} from './Timeline/Transform3DModeContext';
 import {useTimelineExpandedTree} from './Timeline/use-timeline-expanded-tree';
+import {canApplyEffects} from './use-prepare-html-in-canvas-wrap';
 import {useSelectAsset} from './use-select-asset';
 import {useSelectEffects} from './use-select-effects';
 
@@ -95,12 +99,6 @@ const container: React.CSSProperties = {
 const sectionHeaderActionStyle: React.CSSProperties = {
 	...NO_HOVER_BACKGROUND_STYLE,
 	marginRight: -6,
-};
-
-const sectionHeaderActionIcon: React.CSSProperties = {
-	flexShrink: 0,
-	height: 12,
-	width: 12,
 };
 
 const transform3DToggleIcon: React.CSSProperties = {
@@ -1012,9 +1010,10 @@ export const InspectorSequenceSection: React.FC<{
 		revealPendingCaption();
 	}, [inlineCaptions, revealPendingCaption]);
 
-	const showEffectsSection = nodePathInfo.supportsEffects || hasEffects;
+	const showEffectsSection =
+		canApplyEffects(sequence, nodePathInfo) || hasEffects;
 	const canAddEffect =
-		nodePathInfo.supportsEffects &&
+		canApplyEffects(sequence, nodePathInfo) &&
 		previewServerState.type === 'connected' &&
 		isStudioInteractivityEnabled() &&
 		Boolean(validatedLocation.source);
@@ -1125,47 +1124,49 @@ export const InspectorSequenceSection: React.FC<{
 	);
 
 	const effectsHeader = (
-		<div ref={firstEffectDropTargetRef}>
-			<CollapsibleInspectorSectionHeader
-				action={
-					<ActionTooltip
-						label="Add effect"
-						shortcut={selectEffectsShortcut}
-						delay={800}
-						dismissOnClick
-					>
-						<InlineAction
-							variant={null}
-							disabled={!canAddEffect}
-							onClick={onAddEffect}
-							aria-label="Add effect"
-							style={sectionHeaderActionStyle}
-							renderAction={(color) => (
-								<svg viewBox="0 0 12 12" style={sectionHeaderActionIcon}>
-									<path
-										d="M6 1.25v9.5M1.25 6h9.5"
-										fill="none"
-										stroke={color}
-										strokeWidth="1"
-										strokeLinecap="round"
-									/>
-								</svg>
-							)}
-						/>
-					</ActionTooltip>
-				}
-				expanded={effectsExpanded}
-				label="Effects"
-				onToggle={hasEffects ? () => toggleAdditionalSection('effects') : null}
-			/>
-		</div>
+		<CollapsibleInspectorSectionHeader
+			action={
+				<ActionTooltip
+					label="Add effect"
+					shortcut={selectEffectsShortcut}
+					delay={800}
+					dismissOnClick
+				>
+					<InlineAction
+						variant={null}
+						disabled={!canAddEffect}
+						onClick={onAddEffect}
+						aria-label="Add effect"
+						style={sectionHeaderActionStyle}
+						renderAction={(color) => (
+							<svg viewBox="0 0 12 12" style={sectionHeaderActionIcon}>
+								<path
+									d="M6 1.25v9.5M1.25 6h9.5"
+									fill="none"
+									stroke={color}
+									strokeWidth="1"
+									strokeLinecap="round"
+								/>
+							</svg>
+						)}
+					/>
+				</ActionTooltip>
+			}
+			expanded={effectsExpanded}
+			label="Effects"
+			onToggle={hasEffects ? () => toggleAdditionalSection('effects') : null}
+		/>
 	);
 
 	const renderRow = ({node, depth}: FlatTreeRow, children: React.ReactNode) => {
 		return (
 			<TimelineRowLayoutContext.Provider
 				key={timelineNodePathInfoToStableKey(node.nodePathInfo)}
-				value={INSPECTOR_TIMELINE_ROW_LAYOUT}
+				value={
+					sequence.marker
+						? MARKER_INSPECTOR_ROW_LAYOUT
+						: INSPECTOR_TIMELINE_ROW_LAYOUT
+				}
 			>
 				<TimelineExpandedRow
 					node={node}
@@ -1303,6 +1304,7 @@ export const InspectorSequenceSection: React.FC<{
 								<React.Fragment key={group.id}>
 									{group.id === 'transforms' ? captionsInspector : null}
 									<InspectorSection
+										headerRef={null}
 										expanded={isControlGroupExpanded(group)}
 										header={renderControlGroupHeader(group)}
 									>
@@ -1334,31 +1336,34 @@ export const InspectorSequenceSection: React.FC<{
 					{showEffectsSection ? (
 						<section ref={effectsSectionRef} aria-label="Effects">
 							<InspectorSection
+								headerRef={firstEffectDropTargetRef}
 								expanded={effectsExpanded}
 								header={effectsHeader}
 							>
 								{effectRows.length > 0 ? (
 									<TimelineSelectionOrderProvider items={effectSelectableItems}>
-										{effectGroups.map(([effectRow, ...propertyRows]) => (
-											<div
-												key={getInspectorExpansionKey(
-													effectRow.node.nodePathInfo,
-												)}
-												ref={
-													selectedEffect?.type === 'sequence-effect' &&
-													effectRow.node.kind === 'group' &&
-													effectRow.node.effectInfo?.effectIndex ===
-														selectedEffect.i
-														? selectedEffectRowRef
-														: null
-												}
-											>
-												{renderRow(
-													effectRow,
-													propertyRows.map(renderEffectProperty),
-												)}
-											</div>
-										))}
+										<EffectReorderTargetsProvider>
+											{effectGroups.map(([effectRow, ...propertyRows]) => (
+												<div
+													key={getInspectorExpansionKey(
+														effectRow.node.nodePathInfo,
+													)}
+													ref={
+														selectedEffect?.type === 'sequence-effect' &&
+														effectRow.node.kind === 'group' &&
+														effectRow.node.effectInfo?.effectIndex ===
+															selectedEffect.i
+															? selectedEffectRowRef
+															: null
+													}
+												>
+													{renderRow(
+														effectRow,
+														propertyRows.map(renderEffectProperty),
+													)}
+												</div>
+											))}
+										</EffectReorderTargetsProvider>
 									</TimelineSelectionOrderProvider>
 								) : null}
 							</InspectorSection>
@@ -1367,6 +1372,7 @@ export const InspectorSequenceSection: React.FC<{
 					{layoutGroup ? (
 						<TimelineSelectionOrderProvider items={controlSelectableItems}>
 							<InspectorSection
+								headerRef={null}
 								expanded={isControlGroupExpanded(layoutGroup)}
 								header={renderControlGroupHeader(layoutGroup)}
 							>

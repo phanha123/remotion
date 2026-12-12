@@ -1,4 +1,5 @@
 import React, {
+	useCallback,
 	useContext,
 	useLayoutEffect,
 	useMemo,
@@ -16,7 +17,6 @@ import type {
 import {
 	Internals,
 	Loop,
-	random,
 	useCurrentFrame,
 	useDelayRender,
 	useRemotionEnvironment,
@@ -24,10 +24,13 @@ import {
 } from 'remotion';
 import {useMaxMediaCacheSize, useRenderMediaCache} from '../caches';
 import {applyVolume} from '../convert-audiodata/apply-volume';
+import {getAudioRenderDuration} from '../get-audio-render-duration';
 import {frameForVolumeProp} from '../looped-frame';
 import {type MediaOnError, callOnErrorAndResolve} from '../on-error';
 import {ProResDecoderNotEnabledError} from '../prores-error';
 import type {MediaRequestInit} from '../request-init';
+import {useRenderAssetId} from '../use-render-asset-id';
+import {useValidateConstantMediaProps} from '../use-validate-constant-media-props';
 import {extractFrameViaBroadcastChannel} from '../video-extraction/extract-frame-via-broadcast-channel';
 import type {
 	FallbackOffthreadVideoProps,
@@ -45,6 +48,7 @@ type InnerVideoProps = NativeVideoProps & {
 	readonly volume: VolumeProp;
 	readonly loopVolumeCurveBehavior: LoopVolumeCurveBehavior;
 	readonly onVideoFrame: OnVideoFrame | undefined;
+	readonly onCanvasUpdated: ((canvas: HTMLCanvasElement) => void) | null;
 	readonly playbackRate: number;
 	readonly style: React.CSSProperties;
 	readonly delayRenderRetries: number | null;
@@ -79,6 +83,7 @@ export const VideoForRendering: React.FC<InnerVideoProps> = ({
 	delayRenderRetries,
 	delayRenderTimeoutInMilliseconds,
 	onVideoFrame,
+	onCanvasUpdated,
 	logLevel,
 	loop,
 	style,
@@ -108,6 +113,16 @@ export const VideoForRendering: React.FC<InnerVideoProps> = ({
 	const sampleRate = audioContext?.sampleRate ?? 48000;
 	const frame = useCurrentFrame();
 	const absoluteFrame = Internals.useTimelinePosition();
+	useValidateConstantMediaProps({
+		component: 'Video',
+		src,
+		props: {
+			playbackRate,
+			toneFrequency,
+			preservePitch,
+			loopVolumeCurveBehavior,
+		},
+	});
 
 	const {fps} = useVideoConfig();
 	const {registerRenderAsset, unregisterRenderAsset} = useContext(
@@ -120,25 +135,41 @@ export const VideoForRendering: React.FC<InnerVideoProps> = ({
 		? sequenceContext.cumulatedFrom + sequenceContext.relativeFrom
 		: 0;
 
-	// Generate a string that's as unique as possible for this asset
-	// but at the same time the same on all threads
-	const id = useMemo(
-		() =>
-			`media-video-${random(
-				src,
-			)}-${sequenceContext?.cumulatedFrom}-${sequenceContext?.relativeFrom}-${sequenceContext?.durationInFrames}`,
-		[
-			src,
-			sequenceContext?.cumulatedFrom,
-			sequenceContext?.relativeFrom,
-			sequenceContext?.durationInFrames,
-		],
-	);
+	const id = useRenderAssetId('video', src, toneFrequency);
 
 	const environment = useRemotionEnvironment();
+	const durationInSeconds = getAudioRenderDuration({
+		fps,
+		frame,
+		sequence: sequenceContext,
+	});
 	const {delayRender, continueRender, cancelRender} = useDelayRender();
 
 	const canvasRef = useRef<HTMLCanvasElement>(null);
+	const fallbackCanvasRef = useRef<HTMLCanvasElement | null>(null);
+	const handleFallbackVideoFrame = useCallback(
+		(image: CanvasImageSource) => {
+			onVideoFrame?.(image);
+			if (onCanvasUpdated === null || !(image instanceof HTMLImageElement)) {
+				return;
+			}
+
+			const canvas =
+				fallbackCanvasRef.current ?? document.createElement('canvas');
+			fallbackCanvasRef.current = canvas;
+			if (canvas.width !== image.naturalWidth)
+				canvas.width = image.naturalWidth;
+			if (canvas.height !== image.naturalHeight)
+				canvas.height = image.naturalHeight;
+			const context = canvas.getContext('2d');
+			if (context) {
+				context.clearRect(0, 0, canvas.width, canvas.height);
+				context.drawImage(image, 0, 0);
+				onCanvasUpdated(canvas);
+			}
+		},
+		[onCanvasUpdated, onVideoFrame],
+	);
 	const [replaceWithOffthreadVideo, setReplaceWithOffthreadVideo] = useState<
 		FallbackToOffthreadVideo | false
 	>(false);
@@ -153,7 +184,8 @@ export const VideoForRendering: React.FC<InnerVideoProps> = ({
 	});
 
 	const maxCacheSize = useMaxMediaCacheSize(logLevel);
-	const mediaCache = useRenderMediaCache(logLevel);
+	const mediaCache = useRenderMediaCache(logLevel, src);
+	const delayRenderScope = useContext(Internals.DelayRenderContextType);
 	const effectChainState = Internals.useEffectChainState(effectsOutputSize);
 
 	const [error, setError] = useState<Error | null>(null);
@@ -184,7 +216,6 @@ export const VideoForRendering: React.FC<InnerVideoProps> = ({
 		}
 
 		const timestamp = frame / sequencePlaybackRate / fps;
-		const durationInSeconds = 1 / fps;
 
 		let cancelled = false;
 		const newHandle = delayRender(
@@ -194,6 +225,11 @@ export const VideoForRendering: React.FC<InnerVideoProps> = ({
 				timeoutInMilliseconds: delayRenderTimeoutInMilliseconds ?? undefined,
 			},
 		);
+
+		const stopTracking =
+			environment.isClientSideRendering && delayRenderScope
+				? mediaCache.trackRenderHandle(delayRenderScope, newHandle)
+				: () => {};
 
 		extractFrameViaBroadcastChannel({
 			sampleRate,
@@ -264,7 +300,7 @@ export const VideoForRendering: React.FC<InnerVideoProps> = ({
 					handleError(
 						result.error,
 						result.error,
-						`Failed to read ${src}: ${result.error.message}, falling back to <OffthreadVideo>`,
+						`Failed to read ${src}: ${result.error.message}${result.type === 'network-error' ? ' (the resource may not be CORS-enabled, see https://remotion.dev/docs/cors-issues)' : ''}, falling back to <OffthreadVideo>`,
 						null,
 					);
 					return;
@@ -322,7 +358,7 @@ export const VideoForRendering: React.FC<InnerVideoProps> = ({
 						new Error(
 							`Cannot render video "${src}": Network error while fetching the video (possibly CORS).`,
 						),
-						`Network error fetching ${src} (no CORS?), falling back to <OffthreadVideo>`,
+						`Network error fetching ${src} (the resource may not be CORS-enabled, see https://remotion.dev/docs/cors-issues), falling back to <OffthreadVideo>`,
 						null,
 					);
 					return;
@@ -335,40 +371,41 @@ export const VideoForRendering: React.FC<InnerVideoProps> = ({
 				} = result;
 
 				if (imageBitmap) {
-					onVideoFrame?.(imageBitmap);
-					const context = canvasRef.current?.getContext('2d', {
-						alpha: true,
-					});
-					// Could be in headless mode
-					if (context) {
-						context.canvas.width = imageBitmap.width;
-						context.canvas.height = imageBitmap.height;
+					try {
+						onVideoFrame?.(imageBitmap);
+						const context = canvasRef.current?.getContext('2d', {
+							alpha: true,
+						});
+						// Could be in headless mode
+						if (context) {
+							context.canvas.width = imageBitmap.width;
+							context.canvas.height = imageBitmap.height;
 
-						context.canvas.style.aspectRatio = `${context.canvas.width} / ${context.canvas.height}`;
+							context.canvas.style.aspectRatio = `${context.canvas.width} / ${context.canvas.height}`;
 
-						context.drawImage(imageBitmap, 0, 0);
+							context.drawImage(imageBitmap, 0, 0);
 
-						if (effects.length > 0) {
-							const completed = await Internals.runEffectChain({
-								state: effectChainState.get(
-									imageBitmap.width,
-									imageBitmap.height,
-								)!,
-								source: context.canvas,
-								effects,
-								output: context.canvas,
-								width: imageBitmap.width,
-								height: imageBitmap.height,
-							});
+							if (effects.length > 0) {
+								const completed = await Internals.runEffectChain({
+									state: effectChainState.get(
+										imageBitmap.width,
+										imageBitmap.height,
+									)!,
+									source: context.canvas,
+									effects,
+									output: context.canvas,
+									width: imageBitmap.width,
+									height: imageBitmap.height,
+								});
 
-							if (!completed || cancelled || mediaCache.isDisposed()) {
-								imageBitmap.close();
-								return;
+								if (!completed || cancelled || mediaCache.isDisposed()) {
+									return;
+								}
 							}
 						}
+					} finally {
+						imageBitmap.close();
 					}
-
-					imageBitmap.close();
 				} else if (videoEnabled) {
 					// A video that only starts at time 0.033sec
 					// we shall not crash here but clear the canvas
@@ -384,6 +421,8 @@ export const VideoForRendering: React.FC<InnerVideoProps> = ({
 						);
 					}
 				}
+
+				if (canvasRef.current) onCanvasUpdated?.(canvasRef.current);
 
 				const volumePropsFrame = frameForVolumeProp({
 					behavior: loopVolumeCurveBehavior,
@@ -423,6 +462,7 @@ export const VideoForRendering: React.FC<InnerVideoProps> = ({
 					});
 				}
 
+				stopTracking();
 				continueRender(newHandle);
 			})
 			.catch((err) => {
@@ -435,6 +475,7 @@ export const VideoForRendering: React.FC<InnerVideoProps> = ({
 
 		return () => {
 			cancelled = true;
+			stopTracking();
 			continueRender(newHandle);
 			unregisterRenderAsset(id);
 		};
@@ -454,8 +495,10 @@ export const VideoForRendering: React.FC<InnerVideoProps> = ({
 		loopVolumeCurveBehavior,
 		shouldUseAudio,
 		onVideoFrame,
+		onCanvasUpdated,
 		playbackRate,
 		sequencePlaybackRate,
+		durationInSeconds,
 		registerRenderAsset,
 		src,
 		startInVideo,
@@ -479,6 +522,7 @@ export const VideoForRendering: React.FC<InnerVideoProps> = ({
 		effects,
 		initialRequestInit,
 		mediaCache,
+		delayRenderScope,
 	]);
 
 	warnAboutObjectFitInStyleOrClassName({style, className, logLevel});
@@ -518,7 +562,9 @@ export const VideoForRendering: React.FC<InnerVideoProps> = ({
 				toneMapped={fallbackOffthreadVideoProps?.toneMapped ?? true}
 				audioStreamIndex={audioStreamIndex ?? 0}
 				className={className}
-				onVideoFrame={onVideoFrame}
+				onVideoFrame={
+					onVideoFrame || onCanvasUpdated ? handleFallbackVideoFrame : undefined
+				}
 				volume={volumeProp}
 				id={id}
 				onError={fallbackOffthreadVideoProps?.onError}

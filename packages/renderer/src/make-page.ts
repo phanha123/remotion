@@ -16,6 +16,7 @@ import {setPropsAndEnv} from './set-props-and-env';
 export const makePage = async ({
 	context,
 	initialFrame,
+	attempt,
 	videoEnabled,
 	browserReplacer,
 	logLevel,
@@ -33,6 +34,7 @@ export const makePage = async ({
 	serializedResolvedPropsWithCustomSchema,
 	pageIndex,
 	isMainTab,
+	mediaExtractionGroup,
 	mediaCacheSizeInBytes,
 	preferredEffectBackend,
 	onLog,
@@ -41,6 +43,7 @@ export const makePage = async ({
 }: {
 	context: SourceMapGetter;
 	initialFrame: number;
+	attempt: number;
 	videoEnabled: boolean;
 	browserReplacer: BrowserReplacer;
 	logLevel: LogLevel;
@@ -58,6 +61,7 @@ export const makePage = async ({
 	serializedResolvedPropsWithCustomSchema: string;
 	pageIndex: number;
 	isMainTab: boolean;
+	mediaExtractionGroup: {id: string; tabCount: number};
 	mediaCacheSizeInBytes: number | null;
 	preferredEffectBackend: PreferredEffectBackend;
 	onLog: OnLog;
@@ -80,6 +84,7 @@ export const makePage = async ({
 		page,
 		serveUrl,
 		initialFrame,
+		attempt,
 		timeoutInMilliseconds,
 		proxyPort,
 		retriesRemaining: 2,
@@ -89,6 +94,7 @@ export const makePage = async ({
 		logLevel,
 		onServeUrlVisited: () => undefined,
 		isMainTab,
+		mediaExtractionGroup,
 		mediaCacheSizeInBytes,
 		preferredEffectBackend,
 		initialMemoryAvailable: getAvailableMemory(logLevel),

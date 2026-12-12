@@ -13,7 +13,7 @@ export const BookFlipDocsDemo: React.FC = () => {
 
 	if (branch === 'fallback') {
 		return (
-			<HtmlInCanvasDocsVideoFallback relativeSrc="img/book-flip-transition.mp4" />
+			<HtmlInCanvasDocsVideoFallback src="https://remotion.media/transitions/previews/book-flip-transition-f66ec5512941.mp4" />
 		);
 	}
 

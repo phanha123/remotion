@@ -132,12 +132,7 @@ export const useCompositionActions = () => {
 		const resolvedFile =
 			knownCompositionFile ??
 			(currentComposition?.stack
-				? (
-						await getOriginalLocationFromStack(
-							currentComposition.stack,
-							'sequence',
-						)
-					)?.source
+				? (await getOriginalLocationFromStack(currentComposition.stack))?.source
 				: null);
 		if (!resolvedFile) {
 			throw new Error('Could not find the source file for this composition.');
@@ -174,6 +169,7 @@ export const useCompositionActions = () => {
 		try {
 			const {compositionFile, videoConfig} = await resolveInsertionTarget();
 			const request: InsertCompositionElementRequest = {
+				track: null,
 				compositionFile,
 				compositionId: currentCompositionId,
 				from: null,
@@ -245,6 +241,7 @@ export const useCompositionActions = () => {
 
 			const scale = previewRect.width / videoConfig.width;
 			const request: InsertCompositionElementRequest = {
+				track: null,
 				compositionFile,
 				compositionId: currentCompositionId,
 				from: null,
@@ -295,6 +292,7 @@ export const useCompositionActions = () => {
 				}
 
 				await importAssets({
+					insert: null,
 					files,
 					fps: videoConfig.fps,
 					compositionFile,
@@ -324,6 +322,7 @@ export const useCompositionActions = () => {
 			try {
 				const {compositionFile, videoConfig} = await resolveInsertionTarget();
 				await insertExistingAssets({
+					insert: null,
 					assetPaths: [asset.name],
 					fps: videoConfig.fps,
 					compositionFile,
@@ -390,7 +389,7 @@ export const useCompositionActions = () => {
 			try {
 				const {compositionFile} = await resolveInsertionTarget();
 				const resolvedLocation = composition.stack
-					? await getOriginalLocationFromStack(composition.stack, 'sequence')
+					? await getOriginalLocationFromStack(composition.stack)
 					: null;
 				const selectedCompositionFile =
 					resolvedLocation?.source ??
@@ -502,6 +501,7 @@ export const useCompositionActions = () => {
 				}
 			}
 
+			event.currentTarget.focus({preventScroll: true});
 			setSelectedModal({
 				type: 'generate-with-agent',
 				location,

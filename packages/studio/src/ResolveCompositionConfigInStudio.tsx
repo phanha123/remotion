@@ -7,8 +7,12 @@ import React, {
 	useMemo,
 	useState,
 } from 'react';
-import {getInputProps, Internals, type VideoConfig} from 'remotion';
-import {FastRefreshContext} from './fast-refresh-context';
+import {
+	getInputProps,
+	Internals,
+	type AnyZodObject,
+	type VideoConfig,
+} from 'remotion';
 
 type VideoConfigState =
 	| {
@@ -49,12 +53,6 @@ export const ResolveCompositionConfigInStudio: React.FC<
 	const {compositions, canvasContent, currentCompositionMetadata} = useContext(
 		Internals.CompositionManager,
 	);
-	const {fastRefreshes, manualRefreshes} = useContext(FastRefreshContext);
-
-	// don't do anything, this component should should re-render if the value changes
-	if (manualRefreshes) {
-		/** */
-	}
 
 	const selectedComposition = useMemo(() => {
 		return compositions.find(
@@ -105,6 +103,7 @@ export const ResolveCompositionConfigInStudio: React.FC<
 			compositionId,
 			compositionWidth,
 			defaultProps,
+			schema,
 		}: {
 			compositionId: string;
 			calculateMetadata: unknown;
@@ -114,6 +113,7 @@ export const ResolveCompositionConfigInStudio: React.FC<
 			compositionDurationInFrames: number | null;
 			defaultProps: Record<string, unknown>;
 			combinedProps: Record<string, unknown>;
+			schema: AnyZodObject | null;
 		}) => {
 			const controller = new AbortController();
 			if (hasResolution) {
@@ -134,6 +134,7 @@ export const ResolveCompositionConfigInStudio: React.FC<
 				compositionFps,
 				compositionHeight,
 				compositionWidth,
+				schema,
 			});
 			if (result.type === 'error') {
 				setResolvedConfigs((r) => ({
@@ -246,6 +247,7 @@ export const ResolveCompositionConfigInStudio: React.FC<
 				compositionFps: composition.fps ?? null,
 				compositionHeight: composition.height ?? null,
 				compositionWidth: composition.width ?? null,
+				schema: composition.schema ?? null,
 			});
 
 			if (result.type === 'error') {
@@ -311,6 +313,7 @@ export const ResolveCompositionConfigInStudio: React.FC<
 						compositionHeight: composition.height ?? null,
 						compositionWidth: composition.width ?? null,
 						compositionId: composition.id,
+						schema: composition.schema ?? null,
 					});
 				},
 			};
@@ -344,16 +347,7 @@ export const ResolveCompositionConfigInStudio: React.FC<
 	const canResolve =
 		selectedComposition && Boolean(selectedComposition.calculateMetadata);
 
-	const shouldIgnoreUpdate =
-		typeof window !== 'undefined' &&
-		window.remotion_ignoreFastRefreshUpdate &&
-		fastRefreshes <= window.remotion_ignoreFastRefreshUpdate;
-
 	useEffect(() => {
-		if (shouldIgnoreUpdate) {
-			return;
-		}
-
 		if (canResolve) {
 			const controller = doResolution({
 				calculateMetadata: selectedComposition.calculateMetadata,
@@ -365,6 +359,7 @@ export const ResolveCompositionConfigInStudio: React.FC<
 				compositionWidth: selectedComposition.width ?? null,
 				defaultProps: currentDefaultProps,
 				compositionId: selectedComposition.id,
+				schema: selectedComposition.schema ?? null,
 			});
 
 			return () => {
@@ -381,8 +376,8 @@ export const ResolveCompositionConfigInStudio: React.FC<
 		selectedComposition?.fps,
 		selectedComposition?.height,
 		selectedComposition?.id,
+		selectedComposition?.schema,
 		selectedComposition?.width,
-		shouldIgnoreUpdate,
 	]);
 
 	useEffect(() => {
@@ -403,6 +398,7 @@ export const ResolveCompositionConfigInStudio: React.FC<
 				compositionWidth: renderModalComposition.width ?? null,
 				defaultProps: currentDefaultProps,
 				combinedProps,
+				schema: renderModalComposition.schema ?? null,
 			});
 
 			return () => {

@@ -1,41 +1,37 @@
-import {existsSync, readdirSync, readFileSync} from 'node:fs';
+import {existsSync} from 'node:fs';
 import path from 'node:path';
-import {CodemodsInternals} from '@remotion/codemods';
 import type {LogLevel} from '@remotion/renderer';
 import {BrowserSafeApis} from '@remotion/renderer/client';
 import type {StudioElementPayload} from '@remotion/studio-protocol';
-import {
-	ELEMENT_PAYLOAD_MIME_TYPE,
-	StudioProtocolInternals,
-} from '@remotion/studio-protocol';
+import {StudioProtocolInternals} from '@remotion/studio-protocol';
 import {StudioServerInternals} from '@remotion/studio-server';
 import {
 	getMissingPackageDependencies,
 	withRequiredAuxiliaryPackages,
 	type InstallableElement,
 } from '@remotion/studio-shared';
-import minimist from 'minimist';
 import {chalk} from '../chalk';
+import type {CommandLineFor} from '../command-flags';
 import {selectAsync} from '../composition-prompts';
-import {findEntryPoint} from '../entry-point';
+import {getProjectCompositions} from '../get-project-compositions';
 import {Log} from '../log';
-import {parsedCli} from '../parsed-cli';
 import {yesOrNo} from '../yes-or-no';
+import {fetchElementPage} from './fetch-element-page';
 
 export const USE_COMMAND = 'use';
 
 const PAYLOAD_DOCS_URL =
 	'https://www.remotion.dev/docs/studio-protocol/serialize-element-payload-for-html';
-const FETCH_TIMEOUT_IN_MILLISECONDS = 30_000;
-const MAX_PAGE_SIZE_IN_BYTES = 20 * 1024 * 1024;
 
 export const elementsUseCommand = async ({
 	remotionRoot,
-	argv,
+	args,
+	commandLine,
 	logLevel,
 }: {
 	remotionRoot: string;
-	argv: string[];
+	args: string[];
+	commandLine: CommandLineFor<'elements use'>;
 	logLevel: LogLevel;
 }) => {
 	const fail = (message: string): never => {
@@ -43,16 +39,10 @@ export const elementsUseCommand = async ({
 		process.exit(1);
 	};
 
-	const commandLine = minimist(argv, {
-		string: ['_', 'element', 'composition'],
-		boolean: ['yes', 'overwrite'],
-		alias: {y: 'yes'},
-	});
-	// The first two positional arguments are `elements use`.
-	const [, , pageUrl, ...extraArgs] = commandLine._;
+	const [pageUrl, ...extraArgs] = args;
 	if (pageUrl === undefined || extraArgs.length > 0) {
 		return fail(
-			`Usage: npx remotion elements ${USE_COMMAND} <url> [--element <slug>] [--composition <id>] [--yes]`,
+			`Usage: npx remotion elements ${USE_COMMAND} <url> [--element <slug>] [--composition <id>] [--overwrite] [--public-dir <path>] [--yes]`,
 		);
 	}
 
@@ -67,45 +57,8 @@ export const elementsUseCommand = async ({
 		return fail(`"${pageUrl}" must be an http:// or https:// URL.`);
 	}
 
-	const fetchText = async (url: URL) => {
-		const controller = new AbortController();
-		const timeout = setTimeout(
-			() => controller.abort(),
-			FETCH_TIMEOUT_IN_MILLISECONDS,
-		);
-		let response: Awaited<ReturnType<typeof StudioServerInternals.httpGet>>;
-		try {
-			response = await StudioServerInternals.httpGet({
-				url,
-				headers: {
-					accept: `text/html, ${ELEMENT_PAYLOAD_MIME_TYPE}, application/json;q=0.9, */*;q=0.8`,
-				},
-				signal: controller.signal,
-				maxSize: MAX_PAGE_SIZE_IN_BYTES,
-				tooLargeMessage: `The response is larger than ${MAX_PAGE_SIZE_IN_BYTES / 1024 / 1024}MB.`,
-				maxRedirects: 10,
-				validateUrl: null,
-			});
-		} catch (err) {
-			return fail(
-				`Could not fetch ${url.href}: ${controller.signal.aborted ? `Timed out after ${FETCH_TIMEOUT_IN_MILLISECONDS / 1000} seconds.` : (err as Error).message}`,
-			);
-		} finally {
-			clearTimeout(timeout);
-		}
-
-		if (response.statusCode < 200 || response.statusCode >= 300) {
-			return fail(
-				`Could not fetch ${url.href}: The server responded with HTTP ${response.statusCode}.`,
-			);
-		}
-
-		return {
-			text: new TextDecoder().decode(response.body),
-			url: response.url,
-			isJson: /json/i.test(response.headers['content-type'] ?? ''),
-		};
-	};
+	const fetchText = (url: URL) =>
+		fetchElementPage(url).catch((err: Error) => fail(err.message));
 
 	const parseJsonPayload = (text: string, url: URL) => {
 		let json: unknown;
@@ -157,9 +110,11 @@ export const elementsUseCommand = async ({
 		}
 	}
 
-	const requestedSlug = commandLine.element as string | undefined;
+	const requestedSlug = BrowserSafeApis.options.elementSlugOption.getValue({
+		commandLine,
+	}).value;
 	const availableSlugs = [...new Set(payloads.map((p) => p.element.slug))];
-	if (requestedSlug === undefined && availableSlugs.length > 1) {
+	if (requestedSlug === null && availableSlugs.length > 1) {
 		return fail(
 			[
 				`${sourceUrl.href} contains ${availableSlugs.length} Elements. Choose one with --element <slug>:`,
@@ -169,7 +124,7 @@ export const elementsUseCommand = async ({
 	}
 
 	const payload =
-		requestedSlug === undefined
+		requestedSlug === null
 			? payloads[0]!
 			: (payloads.find((p) => p.element.slug === requestedSlug) ??
 				fail(
@@ -186,61 +141,16 @@ export const elementsUseCommand = async ({
 		isCaptionStyle: payload.element.isCaptionStyle ?? false,
 	};
 
-	const {file: entryPoint} = findEntryPoint({
-		args: [],
+	const {entryPoint, compositions} = getProjectCompositions({
 		remotionRoot,
 		logLevel,
-		allowDirectory: false,
+		fallbackFile: null,
 	});
-	if (entryPoint === null) {
-		return fail(
-			'Could not find the entry point of your Remotion project. Set it with Config.setEntryPoint(): https://www.remotion.dev/docs/config#setentrypoint',
-		);
-	}
-
-	// Find compositions in the source code, the same place where the Element gets inserted.
-	const compositions: Array<{
-		id: string;
-		width: number | null;
-		height: number | null;
-		file: string;
-	}> = [];
-	const sourceDirectories = [path.dirname(entryPoint)];
-	for (const directory of sourceDirectories) {
-		for (const entry of readdirSync(directory, {withFileTypes: true})) {
-			const fullPath = path.join(directory, entry.name);
-			if (entry.name === 'node_modules' || entry.name.startsWith('.')) {
-				continue;
-			}
-
-			if (entry.isDirectory()) {
-				sourceDirectories.push(fullPath);
-				continue;
-			}
-
-			if (!entry.isFile() || !/\.(tsx|ts|jsx|js|mjs)$/.test(entry.name)) {
-				continue;
-			}
-
-			const source = readFileSync(fullPath, 'utf-8');
-			if (!/<[\w.]*(Composition|Still)\b/.test(source)) {
-				continue;
-			}
-
-			try {
-				for (const found of CodemodsInternals.getCompositionsInSource(source)) {
-					compositions.push({...found, file: fullPath});
-				}
-			} catch {
-				// Skip files that cannot be parsed.
-			}
-		}
-	}
 
 	const compositionIds = [...new Set(compositions.map((c) => c.id))];
 	if (compositionIds.length === 0) {
 		return fail(
-			`Could not find a <Composition> with a string id in ${path.relative(process.cwd(), path.dirname(entryPoint)) || '.'}.`,
+			`Could not find a <Composition> or <Still> with a string id in ${path.relative(process.cwd(), path.dirname(entryPoint)) || '.'}.`,
 		);
 	}
 
@@ -248,9 +158,10 @@ export const elementsUseCommand = async ({
 	const isInteractive = Boolean(
 		process.stdin.isTTY && process.stdout.isTTY && !process.env.CI,
 	);
-	const requestedCompositionId = commandLine.composition as string | undefined;
+	const requestedCompositionId =
+		BrowserSafeApis.options.compositionIdOption.getValue({commandLine}).value;
 	let compositionId: string;
-	if (requestedCompositionId !== undefined) {
+	if (requestedCompositionId !== null) {
 		if (!compositionIds.includes(requestedCompositionId)) {
 			return fail(
 				`Could not find a composition with the ID "${requestedCompositionId}". Available compositions:\n${listOfCompositions}`,
@@ -317,7 +228,8 @@ export const elementsUseCommand = async ({
 	if (
 		plan.existingElementSource !== null &&
 		!existingFileIsIdentical &&
-		!commandLine.overwrite
+		!BrowserSafeApis.options.elementOverwriteOption.getValue({commandLine})
+			.value
 	) {
 		return fail(
 			`${plan.filePath} already exists with different contents. Pass --overwrite to replace it.`,
@@ -332,7 +244,7 @@ export const elementsUseCommand = async ({
 		}),
 	);
 	const relativePublicDir = BrowserSafeApis.options.publicDirOption.getValue({
-		commandLine: parsedCli,
+		commandLine,
 	}).value;
 	const publicDir = relativePublicDir
 		? path.resolve(remotionRoot, relativePublicDir)
@@ -399,7 +311,12 @@ export const elementsUseCommand = async ({
 
 	Log.info({indent: false, logLevel});
 
-	if (!commandLine.yes) {
+	if (BrowserSafeApis.options.dryRunOption.getValue({commandLine}).value) {
+		Log.info({indent: false, logLevel}, 'Dry run. No files were changed.');
+		return;
+	}
+
+	if (!BrowserSafeApis.options.yesOption.getValue({commandLine}).value) {
 		if (!isInteractive) {
 			return fail(
 				'Installing an Element runs its code in your project. Pass --yes to install it without confirmation.',
@@ -446,6 +363,9 @@ export const elementsUseCommand = async ({
 		binariesDirectory: null,
 		logLevel,
 		installDependencies: true,
+		packageManager: BrowserSafeApis.options.packageManagerOption.getValue({
+			commandLine,
+		}).value,
 		studio: false,
 	});
 
@@ -460,7 +380,7 @@ export const elementsUseCommand = async ({
 	for (const assetPath of newAssetPaths) {
 		Log.info(
 			{indent: false, logLevel},
-			`${chalk.blueBright(assetPath)} Downloaded asset`,
+			`${chalk.blueBright(assetPath)} Added asset`,
 		);
 	}
 

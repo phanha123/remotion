@@ -13,7 +13,7 @@ export const DissolveDocsDemo: React.FC = () => {
 
 	if (branch === 'fallback') {
 		return (
-			<HtmlInCanvasDocsVideoFallback relativeSrc="img/dissolve-transition.mp4" />
+			<HtmlInCanvasDocsVideoFallback src="https://remotion.media/transitions/previews/dissolve-transition-5ed466a30035.mp4" />
 		);
 	}
 

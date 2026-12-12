@@ -1,6 +1,6 @@
 import {
-	getCanvasSequenceReorderInsertionIndex,
-	getCanvasSequenceReorderSelection,
+	getEditorSequenceReorderInsertionIndex,
+	getEditorSequenceReorderSelection,
 } from '@remotion/sdk';
 import {type ReorderSequencePosition} from '@remotion/studio-shared';
 import React, {
@@ -51,6 +51,7 @@ import {
 	useRuntimeValueSelector,
 } from '../../helpers/use-runtime-values';
 import {SetSelectedModalContext} from '../../state/modals';
+import {getActiveStudioDialog} from '../../state/studio-dialog';
 import {useTimelineSequenceHover} from '../../state/timeline-sequence-hover';
 import {Transform3DModeStateContext} from '../../state/transform-3d-mode';
 import {CompositionOrStillIcon} from '../CompositionOrStillIcon';
@@ -76,6 +77,8 @@ import {
 	rotateFieldKey,
 } from '../selected-outline-types';
 import {OverrideIdToNodePathMappingsRefContext} from '../SequencePropsSubscriptionProvider';
+import {useAddEffect} from '../use-add-effect';
+import {canApplyEffects} from '../use-prepare-html-in-canvas-wrap';
 import {useSelectAsset} from '../use-select-asset';
 import {useSelectEffects} from '../use-select-effects';
 import {areSequenceNodesJsxSiblings} from './are-sequence-nodes-jsx-siblings';
@@ -131,6 +134,7 @@ import {useOpenSequenceInApps} from './use-open-sequence-in-apps';
 import {useRenameSequence} from './use-rename-sequence';
 import {getSequenceFreezeFrameMenuItem} from './use-sequence-freeze-frame-menu-item';
 import {useTimelineSequenceHasExpandableContent} from './use-timeline-expanded-tree';
+import {getTrackVolumeKeyframeRanges} from './volume-callback-keyframes';
 
 const labelContainerStyle: React.CSSProperties = {
 	alignItems: 'center',
@@ -261,6 +265,8 @@ const TimelineSequenceLabel = React.memo(
 		first.onCancelEditing === second.onCancelEditing &&
 		first.onSaveName === second.onSaveName &&
 		first.numberOfHiddenDuplicates === second.numberOfHiddenDuplicates &&
+		getTrackVolumeKeyframeRanges(first.sequence) ===
+			getTrackVolumeKeyframeRanges(second.sequence) &&
 		first.sequence.controls?.schema === second.sequence.controls?.schema &&
 		first.sequence.controls?.runtimeValues ===
 			second.sequence.controls?.runtimeValues &&
@@ -409,6 +415,7 @@ const TimelineSequenceItemInner: React.FC<{
 	const {setPropStatuses} = useContext(Internals.VisualModeSettersContext);
 	const {setSelectedModal} = useContext(SetSelectedModalContext);
 	const selectEffects = useSelectEffects();
+	const addEffect = useAddEffect();
 	const rotateShortcut = useKeyboardShortcutLabel('selectRotateProp');
 	const effectsShortcut = useKeyboardShortcutLabel('selectEffects');
 	const {isHighestContext} = useKeybinding();
@@ -450,12 +457,11 @@ const TimelineSequenceItemInner: React.FC<{
 	const {
 		canConfigureApps,
 		canOpenInEditor,
-		canOpenSource,
+		getSequenceSourceDoubleClickHandler,
 		codingAgentInfo,
 		editorInfo,
 		openInCodingAgent,
 		openInEditor,
-		openSource,
 		originalLocation,
 	} = useOpenSequenceInApps(sequence, nodePath);
 
@@ -667,7 +673,7 @@ const TimelineSequenceItemInner: React.FC<{
 
 			const rect = element.getBoundingClientRect();
 			const before = clientY < rect.top + rect.height / 2;
-			const insertionIndex = getCanvasSequenceReorderInsertionIndex({
+			const insertionIndex = getEditorSequenceReorderInsertionIndex({
 				sourceIndexes: dragData.siblingIndexes,
 				targetIndex: siblingIndex,
 				position: before ? 'before' : 'after',
@@ -787,7 +793,7 @@ const TimelineSequenceItemInner: React.FC<{
 
 			stopPointerSession.current?.();
 
-			const selectedNodePathInfos = getCanvasSequenceReorderSelection({
+			const selectedNodePathInfos = getEditorSequenceReorderSelection({
 				draggedItem: {type: 'sequence', nodePathInfo},
 				selectedItems,
 			});
@@ -1208,9 +1214,10 @@ const TimelineSequenceItemInner: React.FC<{
 				return;
 			}
 
+			const onSourceDoubleClick = getSequenceSourceDoubleClickHandler();
 			const action = getSequenceDoubleClickAction({
 				button: e.button,
-				canOpenSource,
+				canOpenSource: onSourceDoubleClick !== null,
 				numberOfConnectedCompositions: connectedCompositions.length,
 				// The track list row reorders via native drag-and-drop, which
 				// already suppresses `dblclick` after a drag.
@@ -1235,19 +1242,16 @@ const TimelineSequenceItemInner: React.FC<{
 				return;
 			}
 
-			openSource();
+			onSourceDoubleClick?.();
 		},
 		[
-			canOpenSource,
+			getSequenceSourceDoubleClickHandler,
 			connectedCompositions,
-			openSource,
 			selectComposition,
 			sequence,
 			sequenceFrameOffset,
 		],
 	);
-	const canHandleSequenceDoubleClick =
-		connectedCompositions.length > 0 || canOpenSource;
 
 	const canRenameSelectedSequence =
 		canRenameThisSequence &&
@@ -1274,7 +1278,7 @@ const TimelineSequenceItemInner: React.FC<{
 		}
 
 		const onKeyDown = (e: KeyboardEvent) => {
-			if (!isHighestContext) {
+			if (!isHighestContext || getActiveStudioDialog() !== null) {
 				return;
 			}
 
@@ -1315,7 +1319,7 @@ const TimelineSequenceItemInner: React.FC<{
 	}, [canRenameThisSequence]);
 
 	const canAddEffect =
-		nodePathInfo?.supportsEffects === true &&
+		canApplyEffects(sequence, nodePathInfo) &&
 		canMutateEffects &&
 		Boolean(validatedLocation?.source);
 	const canCrop = useRuntimeValueSelector({
@@ -1496,7 +1500,6 @@ const TimelineSequenceItemInner: React.FC<{
 						? () => {
 								setSelectedModal({
 									type: 'settings',
-									initialStudioPane: null,
 									initialTab: 'apps',
 									initialPublicLicenseKey:
 										window.remotion_renderDefaults?.publicLicenseKey ?? null,
@@ -1517,7 +1520,7 @@ const TimelineSequenceItemInner: React.FC<{
 									type: 'item' as const,
 									id: 'rename-sequence',
 									keyHint: null,
-									label: 'Rename...',
+									label: 'Rename',
 									leftItem: null,
 									disabled: !canRenameThisSequence,
 									onClick: () => {
@@ -1570,7 +1573,7 @@ const TimelineSequenceItemInner: React.FC<{
 												},
 											]
 										: []),
-									...(nodePathInfo?.supportsEffects
+									...(canApplyEffects(sequence, nodePathInfo)
 										? [
 												{
 													type: 'item' as const,
@@ -1653,7 +1656,7 @@ const TimelineSequenceItemInner: React.FC<{
 		canMutateEffects &&
 		nodePath !== null &&
 		validatedLocation !== null &&
-		sequence.controls?.supportsEffects === true;
+		canApplyEffects(sequence, nodePathInfo);
 
 	const sequenceReorderLineStyle = useMemo((): React.CSSProperties | null => {
 		if (sequenceDropIndicator !== 'before') {
@@ -1708,17 +1711,15 @@ const TimelineSequenceItemInner: React.FC<{
 
 			await addEffectFromDrop({
 				dataTransfer: e.dataTransfer,
-				fileName: validatedLocation.source,
 				nodePathInfo,
-				clientId: previewServerState.clientId,
-				selectItems: currentSelection.current.selectItems,
+				addEffect,
 			});
 		},
 		[
+			addEffect,
 			canDropEffect,
 			nodePathInfo,
 			previewServerState,
-			currentSelection,
 			validatedLocation,
 		],
 	);
@@ -1730,6 +1731,7 @@ const TimelineSequenceItemInner: React.FC<{
 				showVisibilityToggle ? (
 					<TimelineLayerEye
 						type={sequence.type === 'audio' ? 'speaker' : 'eye'}
+						displayName={timelineDisplayName || fallbackDisplayName}
 						hidden={isItemHidden}
 						onInvoked={canToggleVisibility ? onToggleVisibility : null}
 					/>
@@ -1750,9 +1752,7 @@ const TimelineSequenceItemInner: React.FC<{
 			onDragLeave={canDropEffect ? onEffectDragLeave : undefined}
 			onDragOver={canDropEffect ? onEffectDragOver : undefined}
 			onDrop={canDropEffect ? onEffectDrop : undefined}
-			onDoubleClick={
-				canHandleSequenceDoubleClick ? onSequenceDoubleClick : undefined
-			}
+			onDoubleClick={onSequenceDoubleClick}
 			onPointerEnter={onPointerEnter}
 			onPointerLeave={onPointerLeave}
 		>

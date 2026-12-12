@@ -114,8 +114,11 @@ export const hasSourceOnlyRemappings = (fileName: string): boolean => {
 const mutationListeners = new Set<
 	(mutation: SequenceNodePathMutation) => void
 >();
+export const getInstalledSequenceNodePathMutationId = (): string | null =>
+	typeof __webpack_hash__ === 'string'
+		? (lastMutationByBuildHash.get(__webpack_hash__) ?? null)
+		: null;
 
-export const getSequenceNodePathMutationRevision = () => seenMutationIds.size;
 export const getPendingSequenceNodePathMutations = () =>
 	pendingMutations.slice();
 export const prepareSequenceSourceRead = () => {
@@ -134,6 +137,14 @@ export const prepareSequenceSourceRead = () => {
 		return current;
 	};
 };
+
+export class SequenceSourceReadCancelledError extends Error {
+	constructor() {
+		super(
+			'The source changed while loading controls. Wait for the preview to update, then try again.',
+		);
+	}
+}
 
 export const withSequenceSourceRead = async <T>(
 	fileNames: readonly string[],
@@ -176,9 +187,7 @@ export const withSequenceSourceRead = async <T>(
 			}
 		}
 
-		throw new Error(
-			'The source changed while loading controls. Wait for the preview to update, then try again.',
-		);
+		throw new SequenceSourceReadCancelledError();
 	} finally {
 		unsubscribe();
 	}
@@ -257,12 +266,14 @@ export const queueSequenceNodePathMutation = (
 
 	if (mutation.timelineSelection !== null) {
 		requestInsertedElementSelection({
+			effect: null,
 			compositionId: mutation.timelineSelection.compositionId,
 			nodePath: {
 				absolutePath: mutation.timelineSelection.absolutePath,
 				nodePath: mutation.timelineSelection.nodePath,
 			},
 			notification: null,
+			baseline: null,
 		});
 	}
 

@@ -10,6 +10,7 @@ import {resolveFileInsideProject} from '../../helpers/resolve-file-inside-projec
 import type {ApiHandler} from '../api-types';
 import {formatLogFileLocation} from '../format-log-file-location';
 import {broadcastSequenceNodePathMutation} from '../sequence-node-path-mutation';
+import {updateSequencePropsForEffectEdit} from '../sequence-props-watchers';
 import {
 	printUndoHint,
 	pushToUndoStack,
@@ -26,7 +27,7 @@ export const addEffectHandler: ApiHandler<
 	AddEffectRequest,
 	AddEffectResponse
 > = ({input: request, remotionRoot, logLevel}) => {
-	return withSourceFileWriteQueue(async () => {
+	return withSourceFileWriteQueue(() => {
 		try {
 			const {
 				fileName,
@@ -35,6 +36,7 @@ export const addEffectHandler: ApiHandler<
 				effectImportPath,
 				effectConfig,
 				clientId,
+				wrapInHtmlInCanvas,
 			} = request;
 			RenderInternals.Log.trace(
 				{indent: false, logLevel},
@@ -48,12 +50,13 @@ export const addEffectHandler: ApiHandler<
 			});
 
 			const fileContents = readFileSync(absolutePath, 'utf-8');
-			const result = await addEffect({
+			const result = addEffect({
 				project: {files: {[absolutePath]: fileContents}, rootDir: remotionRoot},
 				node: {filePath: absolutePath, nodePath: sequenceNodePath.nodePath},
 				importName: effectName,
 				importPath: effectImportPath,
 				props: effectConfig,
+				wrapInHtmlInCanvas,
 			});
 			const output = result.changes[0]?.nextContents ?? fileContents;
 			const {formatted, effectLabel, nodeLabel, logLine} =
@@ -67,7 +70,7 @@ export const addEffectHandler: ApiHandler<
 			pushToUndoStack({
 				filePath: absolutePath,
 				oldContents: fileContents,
-				newContents: null,
+				newContents: output,
 				logLevel,
 				remotionRoot,
 				logLine,
@@ -109,6 +112,10 @@ export const addEffectHandler: ApiHandler<
 
 			return {
 				success: true,
+				...updateSequencePropsForEffectEdit(
+					request.sequenceProps ?? [],
+					remotionRoot,
+				),
 				nodePathMutation,
 				insertedEffect: {
 					effectIndex: result.insertedEffect.effectIndex,

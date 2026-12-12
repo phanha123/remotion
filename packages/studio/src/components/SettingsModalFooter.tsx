@@ -2,12 +2,14 @@ import React, {useCallback, useContext, useMemo, useState} from 'react';
 import {restartStudio} from '../api/restart-studio';
 import {StudioServerConnectionCtx} from '../helpers/client-id';
 import {BLUE, CURRENT_COLOR, LIGHT_TEXT} from '../helpers/colors';
+import {getStudioExperimentalNewLayout} from '../helpers/studio-runtime-config';
 import {InspectorOpenInEditor} from './InspectorOpenInEditor';
 import {InspectorQuickAction} from './InspectorPanel/common';
 import {Spacing} from './layout';
 import {ModalButton} from './ModalButton';
 import {ModalFooterContainer} from './ModalFooter';
 import {showNotification} from './Notifications/NotificationCenter';
+import {useSettings} from './SettingsContext';
 
 const footer: React.CSSProperties = {
 	flex: 'none',
@@ -47,10 +49,11 @@ const externalLinkIndicator: React.CSSProperties = {
 };
 
 export const SettingsModalFooter: React.FC<{
-	readonly showAboutElements: boolean;
 	readonly showLicenseFaq: boolean;
-}> = ({showAboutElements, showLicenseFaq}) => {
+}> = ({showLicenseFaq}) => {
+	const experimentalLayout = getStudioExperimentalNewLayout();
 	const {restartRequired} = useContext(StudioServerConnectionCtx);
+	const {studioRuntimeConfig} = useSettings();
 	const [restarting, setRestarting] = useState(false);
 	const configFileLocation = useMemo(() => {
 		return {
@@ -66,13 +69,6 @@ export const SettingsModalFooter: React.FC<{
 			'noopener,noreferrer',
 		);
 	}, []);
-	const openAboutElements = useCallback(() => {
-		window.open(
-			'https://www.remotion.dev/elements',
-			'_blank',
-			'noopener,noreferrer',
-		);
-	}, []);
 	const restart = useCallback(() => {
 		setRestarting(true);
 		restartStudio().catch((error: Error) => {
@@ -82,16 +78,50 @@ export const SettingsModalFooter: React.FC<{
 	}, []);
 
 	return (
-		<ModalFooterContainer style={footer}>
-			<div style={footerRow}>
-				<div style={configFileHint}>
+		<ModalFooterContainer
+			style={experimentalLayout ? {...footer, minWidth: 0} : footer}
+		>
+			<div
+				style={
+					experimentalLayout
+						? {
+								...footerRow,
+								flexWrap: 'wrap',
+								height: 'auto',
+								minHeight: 28,
+								gap: 4,
+							}
+						: footerRow
+				}
+			>
+				<div
+					style={
+						experimentalLayout
+							? {...configFileHint, flexWrap: 'wrap', whiteSpace: 'normal'}
+							: configFileHint
+					}
+				>
 					{restartRequired ? (
 						'Restart the server to apply changes'
+					) : studioRuntimeConfig?.configFileStudioSettings === null ? (
+						<span>
+							Add a{' '}
+							<a
+								href="https://www.remotion.dev/docs/config"
+								target="_blank"
+								rel="noreferrer"
+								style={configFileName}
+							>
+								Remotion config file
+							</a>{' '}
+							and restart Studio to save project settings.
+						</span>
 					) : (
 						<>
 							Changes save to
 							<Spacing x={0.5} />
 							<InspectorOpenInEditor
+								sourceTarget={null}
 								menuTrigger={null}
 								annotationName={null}
 								locationType={null}
@@ -113,18 +143,14 @@ export const SettingsModalFooter: React.FC<{
 					>
 						{restarting ? 'Restarting...' : 'Restart Studio'}
 					</ModalButton>
-				) : showLicenseFaq || showAboutElements ? (
+				) : showLicenseFaq ? (
 					<InspectorQuickAction
 						disabled={false}
-						onClick={showLicenseFaq ? openLicenseFaq : openAboutElements}
+						onClick={openLicenseFaq}
 						style={{flex: 'none', width: 'fit-content'}}
-						aria-label={
-							showLicenseFaq
-								? 'Open the Remotion License FAQ in a new tab'
-								: 'Open Remotion Elements in a new tab'
-						}
+						aria-label="Open the Remotion License FAQ in a new tab"
 					>
-						{showLicenseFaq ? 'License FAQ' : 'About Elements'}
+						License FAQ
 						<svg
 							aria-hidden="true"
 							viewBox="0 0 16 16"

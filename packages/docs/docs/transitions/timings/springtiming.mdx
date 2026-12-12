@@ -7,28 +7,12 @@ title: 'springTiming()'
 A timing function for [`<TransitionSeries>`](/docs/transitions/transitionseries) based on [`spring()`](/docs/spring).
 
 ```tsx twoslash title="SlideTransition.tsx"
-import {AbsoluteFill} from 'remotion';
-
-const Letter: React.FC<{
-  children: React.ReactNode;
-  color: string;
-}> = ({children, color}) => {
-  return (
-    <AbsoluteFill
-      style={{
-        backgroundColor: color,
-        opacity: 0.9,
-        justifyContent: 'center',
-        alignItems: 'center',
-        fontSize: 200,
-        color: 'white',
-      }}
-    >
-      {children}
-    </AbsoluteFill>
-  );
-};
+// @filename: TransitionScenes.tsx
+export declare const BuildingScene: React.FC;
+export declare const LandscapeScene: React.FC;
+// @filename: SlideTransition.tsx
 // ---cut---
+import {BuildingScene, LandscapeScene} from './TransitionScenes';
 import {springTiming, TransitionSeries} from '@remotion/transitions';
 import {slide} from '@remotion/transitions/slide';
 
@@ -36,7 +20,7 @@ const BasicTransition = () => {
   return (
     <TransitionSeries>
       <TransitionSeries.Sequence durationInFrames={40}>
-        <Letter color="#0b84f3">A</Letter>
+        <BuildingScene />
       </TransitionSeries.Sequence>
       <TransitionSeries.Transition
         presentation={slide()}
@@ -49,7 +33,7 @@ const BasicTransition = () => {
         })}
       />
       <TransitionSeries.Sequence durationInFrames={60}>
-        <Letter color="pink">B</Letter>
+        <LandscapeScene />
       </TransitionSeries.Sequence>
     </TransitionSeries>
   );
@@ -78,7 +62,7 @@ Reverse the timing curve.
 
 ## Recommendation: Set a low duration rest threshold
 
-The default `durationRestThreshold` is `0.005` (same as `spring()`). This means that if the animations has progressed 99.5%, it is considered to be finished.  
+The default `durationRestThreshold` is `0.005` (same as `spring()`). This means that if the animation has progressed 99.5%, it is considered to be finished.  
 For a transition, this can lead to a slightly noticeable cutoff of the animation:
 
 <Demo type="slide-long-duration-rest" />
@@ -86,8 +70,14 @@ For a transition, this can lead to a slightly noticeable cutoff of the animation
 To avoid this, set a low `durationRestThreshold`, we recommend `0.001`.
 
 Consider that this will also increase the duration of the animation.
-If you set a fixed `durationInFrames`, the animation will feel faster because it for longer it is not considered to be finished.
+If you set a fixed `durationInFrames`, the animation will feel faster because a longer part of the spring has to fit into the same duration.
 
 ## Compatibility
 
 <CompatibilityTable chrome firefox safari nodejs bun serverlessFunctions clientSideRendering serverSideRendering player studio />
+
+## See also
+
+- [Source code for this timing](https://github.com/remotion-dev/remotion/blob/main/packages/transitions/src/timings/spring-timing.ts)
+- [`linearTiming()`](/docs/transitions/timings/lineartiming)
+- [Timings](/docs/transitions/timings)
